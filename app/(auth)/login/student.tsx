@@ -124,10 +124,12 @@ export default function StudentLoginScreen() {
                 showToast({ message: "Identity verified! Logging in...", type: "info" });
                 await finishLogin(cred.user.uid, targetEmail);
                 return;
-              } catch (syncErr) {
-                console.warn("Cloud function password sync failed, attempting direct finish:", syncErr);
-                showToast({ message: "Identity verified! Logging in...", type: "info" });
-                await finishLogin(targetUid, targetEmail);
+              } catch (syncErr: any) {
+                console.warn("Cloud function password sync failed:", syncErr);
+                showToast({
+                  message: syncErr.message || "Failed to sync password. Please ensure Cloud Functions are deployed.",
+                  type: "error",
+                });
                 return;
               }
             }

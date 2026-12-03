@@ -22,6 +22,7 @@ const DateTimePicker =
 import LedgerFilters from "../../components/admin-dashboard/fee-history/LedgerFilters";
 import LedgerReceipt from "../../components/admin-dashboard/fee-history/LedgerReceipt";
 import SVGIcon from "../../components/SVGIcon";
+import { TierProtectedRoute } from "../../components/TierProtectedRoute";
 import { SCHOOL_CONFIG } from "../../constants/Config";
 import { COLORS, SHADOWS } from "../../constants/theme";
 import { useStudentFeeHistory } from "../../hooks/admin-dashboard/useStudentFeeHistory";
@@ -94,7 +95,8 @@ export default function StudentFeeHistoryScreen() {
     );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <TierProtectedRoute featureId="admin_manage_fees">
+      <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" />
       <View
         style={StyleSheet.flatten([
@@ -542,6 +544,7 @@ export default function StudentFeeHistoryScreen() {
         </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
+  </TierProtectedRoute>
   );
 }
 

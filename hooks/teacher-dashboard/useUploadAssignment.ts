@@ -4,6 +4,7 @@ import {
     collection,
     doc,
     documentId,
+    getDoc,
     getDocs,
     limit,
     query,
@@ -263,12 +264,16 @@ const extractAnswers = (questions: Question[]) => {
 /* Hook                                                                       */
 /* -------------------------------------------------------------------------- */
 
-export const useUploadAssignment = () => {
+export const useUploadAssignment = (editId?: string) => {
   const { appUser } = useAuth();
   const { showToast } = useToast();
 
   const [loading, setLoading] = useState(false);
   const [fetchingMetadata, setFetchingMetadata] = useState(true);
+
+  const [editingAssignmentId, setEditingAssignmentId] = useState<string | null>(editId || null);
+  const [rejectionFeedback, setRejectionFeedback] = useState<string | null>(null);
+  const [loadingEditData, setLoadingEditData] = useState<boolean>(!!editId);
 
   const [teacherClasses, setTeacherClasses] = useState<ClassData[]>([]);
   const [availableSubjects, setAvailableSubjects] = useState<string[]>([]);
@@ -300,6 +305,120 @@ export const useUploadAssignment = () => {
     [],
   );
   const [essayQuestions, setEssayQuestions] = useState<Question[]>([]);
+
+  useEffect(() => {
+    if (!editId) return;
+    let isMounted = true;
+    const fetchAssignmentForEdit = async () => {
+      try {
+        setLoadingEditData(true);
+        const docRef = doc(db, "assignments", editId);
+        const snap = await getDoc(docRef);
+
+        if (!snap.exists()) {
+          showToast({ message: "Assignment not found.", type: "error" });
+          return;
+        }
+
+        const data = snap.data() as any;
+
+        let answersMap: Record<string, string> = {};
+        try {
+          const keySnap = await getDoc(doc(db, "assignmentAnswerKeys", editId));
+          if (keySnap.exists()) {
+            const keyData = keySnap.data() as any;
+            if (Array.isArray(keyData.answers)) {
+              keyData.answers.forEach((ans: any, idx: number) => {
+                const qId = ans.id || `q_${idx}`;
+                if (ans.answer) {
+                  answersMap[qId] = ans.answer;
+                  answersMap[idx] = ans.answer;
+                }
+              });
+            }
+          }
+        } catch (kErr) {
+          console.warn("Error fetching answer key for edit:", kErr);
+        }
+
+        if (!isMounted) return;
+
+        setEditingAssignmentId(editId);
+        setTitle(data.title || "");
+        setDescription(data.description || "");
+        if (data.classId) setSelectedClassId(data.classId);
+        if (data.subjectId) setSelectedSubject(data.subjectId);
+        if (data.type) setType(data.type);
+
+        if (data.status === "rejected" && data.feedback) {
+          setRejectionFeedback(data.feedback);
+        } else {
+          setRejectionFeedback(null);
+        }
+
+        if (data.dueDate) {
+          const parsed = data.dueDate.toDate ? data.dueDate.toDate() : new Date(data.dueDate);
+          setDueDate(parsed);
+        }
+
+        if (data.fileUrl && data.fileName) {
+          setFile({
+            type: "success",
+            assets: [
+              {
+                uri: data.fileUrl,
+                name: data.fileName,
+                size: data.fileSize || 0,
+                mimeType: data.fileType || "",
+              },
+            ],
+          } as any);
+        }
+
+        const rawQs = data.questions || [];
+        const reconstructed: Question[] = rawQs.map((q: any, idx: number) => {
+          const qId = q.id || `q_${idx}`;
+          const foundAns = answersMap[qId] ?? answersMap[idx] ?? q.answer ?? "";
+          return {
+            ...q,
+            id: qId,
+            answer: foundAns,
+          };
+        });
+
+        if (reconstructed.length > 0) {
+          const asgType = data.type || "mcq";
+          switch (asgType) {
+            case "mcq":
+              setMcqQuestions(reconstructed);
+              break;
+            case "short_answer":
+              setShortAnswerQuestions(reconstructed);
+              break;
+            case "preschool":
+              setPreschoolQuestions(reconstructed);
+              break;
+            case "mathematics":
+              setMathematicsQuestions(reconstructed);
+              break;
+            case "rich-text":
+              setEssayQuestions(reconstructed);
+              break;
+          }
+        }
+      } catch (err: any) {
+        console.error("Error loading assignment for edit:", err);
+        showToast({ message: "Failed to load assignment details.", type: "error" });
+      } finally {
+        if (isMounted) setLoadingEditData(false);
+      }
+    };
+
+    fetchAssignmentForEdit();
+    return () => {
+      isMounted = false;
+    };
+  }, [editId]);
 
   /* ------------------------------------------------------------------------ */
   /* Teacher metadata                                                         */
@@ -870,11 +989,14 @@ export const useUploadAssignment = () => {
       const answerKey = extractAnswers(questions);
 
       /* -------------------------------------------------------------------- */
-      /* Create assignment and answer key atomically                          */
+      /* Create or update assignment and answer key atomically                */
       /* -------------------------------------------------------------------- */
 
       const batch = writeBatch(db);
-      const assignmentRef = doc(collection(db, "assignments"));
+      const assignmentRef = editingAssignmentId
+        ? doc(db, "assignments", editingAssignmentId)
+        : doc(collection(db, "assignments"));
+
       const answerKeyRef = doc(db, "assignmentAnswerKeys", assignmentRef.id);
 
       const role = appUser?.role?.toLowerCase();
@@ -884,7 +1006,7 @@ export const useUploadAssignment = () => {
         role === "super admin" ||
         !!appUser.adminRole;
 
-      const assignmentData = {
+      const assignmentData: any = {
         title: title.trim(),
         description: description.trim(),
         type,
@@ -897,26 +1019,30 @@ export const useUploadAssignment = () => {
         fileType,
         questions: publicQuestions,
         dueDate,
-        code,
         status: isAdmin ? "approved" : "pending",
-        createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
+
+      if (!editingAssignmentId) {
+        assignmentData.code = code;
+        assignmentData.createdAt = serverTimestamp();
+      } else {
+        assignmentData.feedback = null;
+      }
 
       const answerKeyData = {
         assignmentId: assignmentRef.id,
         teacherId: appUser.uid,
         answers: answerKey,
-        createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
 
-      batch.set(assignmentRef, assignmentData);
-      batch.set(answerKeyRef, answerKeyData);
+      batch.set(assignmentRef, assignmentData, { merge: true });
+      batch.set(answerKeyRef, answerKeyData, { merge: true });
 
       await batch.commit();
 
-      // Notify admins when a teacher submits an assignment that must be approved first.
+      // Notify admins when a teacher submits or resubmits an assignment
       if (!isAdmin) {
         try {
           const adminQuery = query(
@@ -964,8 +1090,12 @@ export const useUploadAssignment = () => {
               senderId: appUser.uid,
               senderName: teacherName,
               type: "assignment",
-              title: "Assignment Awaiting Approval",
-              body: `${teacherName} submitted "${title.trim()}" for ${selectedSubject}. Please review and approve it before students receive it.`,
+              title: editingAssignmentId
+                ? "Corrected Assignment Resubmitted 📝"
+                : "Assignment Awaiting Approval",
+              body: editingAssignmentId
+                ? `${teacherName} corrected and resubmitted "${title.trim()}" for approval.`
+                : `${teacherName} submitted "${title.trim()}" for ${selectedSubject}. Please review and approve it before students receive it.`,
               data: {
                 assignmentId: assignmentRef.id,
                 classId: selectedClassId,
@@ -1003,7 +1133,7 @@ export const useUploadAssignment = () => {
             createdAt: new Date().toISOString(),
             fileName,
             fileUrl,
-            code,
+            code: editingAssignmentId ? "" : code,
           };
           await AsyncStorage.setItem(
             historyKey,
@@ -1315,6 +1445,9 @@ export const useUploadAssignment = () => {
   return {
     loading,
     fetchingMetadata,
+    isEditing: !!editingAssignmentId,
+    rejectionFeedback,
+    loadingEditData,
 
     teacherClasses,
 

@@ -19,6 +19,7 @@ import {
 import { COLORS, SHADOWS, SIZES } from "../../constants/theme";
 import { useToast } from "../../contexts/ToastContext";
 import { copyToClipboard } from "../../utils/copyToClipboard";
+import { compressAndResizeImage } from "../../utils/imageCompressor";
 import SVGIcon from "../SVGIcon";
 
 const DateTimePicker =
@@ -28,40 +29,17 @@ const DateTimePicker =
 
 const uriToBase64 = async (uri: string): Promise<string> => {
   if (!uri) return "";
-  if (uri.startsWith("data:")) return uri;
-
   try {
-    if (Platform.OS === "web") {
-      const response = await fetch(uri);
-      const blob = await response.blob();
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-    } else {
-      const manipResult = await ImageManipulator.manipulateAsync(
-        uri,
-        [{ resize: { width: 300, height: 300 } }],
-        { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG, base64: true }
-      );
-      if (manipResult.base64) {
-        return `data:image/jpeg;base64,${manipResult.base64}`;
-      }
-      const base64Data = await FileSystem.readAsStringAsync(manipResult.uri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-      return `data:image/jpeg;base64,${base64Data}`;
-    }
+    return await compressAndResizeImage(uri, 300, 300, 0.65);
   } catch (e) {
-    console.error("Error converting URI to base64:", e);
+    console.error("Error converting URI to compressed base64:", e);
     return uri;
   }
 };
 
 export interface StudentData {
   uid: string;
+  email?: string;
   parentLinkCode?: string;
   signupCode?: string;
   profile: {
@@ -102,6 +80,7 @@ interface StudentEditModalProps {
   onUpdateProfile: (data: {
     firstName: string;
     lastName: string;
+    email?: string;
     parentName: string;
     parentPhone: string;
     parent2Name?: string;
@@ -122,6 +101,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
   const { showToast } = useToast();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
   const [parentName, setParentName] = useState("");
   const [parentPhone, setParentPhone] = useState("");
   const [parent2Name, setParent2Name] = useState("");
@@ -144,6 +124,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
     if (student) {
       setFirstName(student.profile?.firstName || "");
       setLastName(student.profile?.lastName || "");
+      setEmail(student.profile?.email || student.email || "");
       setParentName(student.profile?.parentName || "");
       setParentPhone(student.profile?.parentPhone || "");
       setParent2Name(student.profile?.parent2Name || "");
@@ -310,6 +291,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
     onUpdateProfile({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
+      email: email.trim(),
       parentName: parentName.trim(),
       parentPhone: parentPhone.trim(),
       parent2Name: parent2Name.trim(),
@@ -457,6 +439,20 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
               onChangeText={setLastName}
               placeholder="Last Name"
               placeholderTextColor="#94A3B8"
+            />
+
+            {/* STUDENT EMAIL */}
+            <Text style={[styles.inputLabel, { marginTop: 15 }]}>
+              STUDENT EMAIL ACCOUNT
+            </Text>
+            <TextInput
+              style={styles.textInput}
+              value={email}
+              onChangeText={setEmail}
+              placeholder="Student Email (e.g. student@school.com)"
+              placeholderTextColor="#94A3B8"
+              keyboardType="email-address"
+              autoCapitalize="none"
             />
 
             {/* DATE OF BIRTH WITH EASY CROSS-PLATFORM PICKER & QUICK YEAR SELECT */}

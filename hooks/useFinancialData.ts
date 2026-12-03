@@ -5,6 +5,7 @@ import moment from "moment";
 import { db } from "../firebaseConfig";
 import { VIBE } from "../app/admin-dashboard/FinancialSummary.styles";
 import { calculateFeeBreakdown } from "./admin-dashboard/finance-cleanup/utils";
+import { normalizeCategory } from "../constants/tierPermissions";
 
 const CACHE_KEY = "financial_summary_cache_v3";
 const CACHE_DURATION = 6 * 60 * 60 * 1000; // 6 hours
@@ -126,6 +127,8 @@ export const useFinancialData = (acadConfig: any, showToast: any) => {
       const termStart = ranges.term.start;
       const termEnd = ranges.term.end;
 
+      const isPlatinum = normalizeCategory(acadConfig.category) === "platinum";
+
       const feeQuery = (acadConfig.academicYear && acadConfig.currentTerm)
         ? query(
             collection(db, "feePayments"),
@@ -162,7 +165,21 @@ export const useFinancialData = (acadConfig: any, showToast: any) => {
             where("date", "<=", termEnd)
           );
 
-      const [dailySnap, feeSnap, expSnap, studentsSnap, allFeeRecordsSnap] = await Promise.all([
+      const platinumQuery = isPlatinum
+        ? ((acadConfig.academicYear && acadConfig.currentTerm)
+            ? query(
+                collection(db, "platinum_daily_records"),
+                where("academicYear", "==", acadConfig.academicYear),
+                where("term", "==", acadConfig.currentTerm)
+              )
+            : query(
+                collection(db, "platinum_daily_records"),
+                where("date", ">=", termStart),
+                where("date", "<=", termEnd)
+              ))
+        : null;
+
+      const [dailySnap, feeSnap, expSnap, studentsSnap, allFeeRecordsSnap, platinumSnap] = await Promise.all([
         getDocsFromServer(dailyQuery as any),
         getDocsFromServer(feeQuery as any),
         getDocsFromServer(expQuery as any),
@@ -170,6 +187,7 @@ export const useFinancialData = (acadConfig: any, showToast: any) => {
         (acadConfig.academicYear && acadConfig.currentTerm)
           ? getDocsFromServer(query(collection(db, "studentFeeRecords"), where("academicYear", "==", acadConfig.academicYear), where("term", "==", acadConfig.currentTerm)) as any)
           : Promise.resolve({ docs: [] } as any),
+        platinumQuery ? getDocsFromServer(platinumQuery as any) : Promise.resolve({ docs: [] } as any),
       ]);
 
       const validStudentUids = new Set(
@@ -291,32 +309,34 @@ export const useFinancialData = (acadConfig: any, showToast: any) => {
         }
       });
 
-      feeSnap.docs.forEach((doc) => {
-        const data = doc.data() as any;
-        const date = data.date;
-        const amount = data.amount || 0;
-        const method = data.method || "";
-        const daily = getOrCreateDaily(date);
+      if (!isPlatinum) {
+        feeSnap.docs.forEach((doc) => {
+          const data = doc.data() as any;
+          const date = data.date;
+          const amount = data.amount || 0;
+          const method = data.method || "";
+          const daily = getOrCreateDaily(date);
 
-        const isDebtEntry =
-          method.toLowerCase().includes("charge") ||
-          method.toLowerCase().includes("bill") ||
-          method === "System Billing";
+          const isDebtEntry =
+            method.toLowerCase().includes("charge") ||
+            method.toLowerCase().includes("bill") ||
+            method === "System Billing";
 
-        if (isDebtEntry || !validStudentUids.has(data.studentUid)) return;
+          if (isDebtEntry || !validStudentUids.has(data.studentUid)) return;
 
-        daily.generalFees += amount;
-        const cat = catResults["General Student Fees"];
-        if (isInRange(date, ranges.today)) { cat.today.total += amount; cat.today.count++; }
-        if (isInRange(date, ranges.week)) { cat.week.total += amount; cat.week.count++; }
-        if (isInRange(date, ranges.month)) { cat.month.total += amount; cat.month.count++; }
+          daily.generalFees += amount;
+          const cat = catResults["General Student Fees"];
+          if (isInRange(date, ranges.today)) { cat.today.total += amount; cat.today.count++; }
+          if (isInRange(date, ranges.week)) { cat.week.total += amount; cat.week.count++; }
+          if (isInRange(date, ranges.month)) { cat.month.total += amount; cat.month.count++; }
 
-        const matchesTerm = (acadConfig.academicYear && acadConfig.currentTerm)
-          ? (data.academicYear === acadConfig.academicYear && data.term === acadConfig.currentTerm)
-          : isInRange(date, ranges.term);
+          const matchesTerm = (acadConfig.academicYear && acadConfig.currentTerm)
+            ? (data.academicYear === acadConfig.academicYear && data.term === acadConfig.currentTerm)
+            : isInRange(date, ranges.term);
 
-        if (matchesTerm) { cat.term.total += amount; cat.term.count++; }
-      });
+          if (matchesTerm) { cat.term.total += amount; cat.term.count++; }
+        });
+      }
 
       expSnap.docs.forEach((doc) => {
         const data = doc.data() as any;
@@ -345,7 +365,42 @@ export const useFinancialData = (acadConfig: any, showToast: any) => {
       let authoritativeDiscount = 0;
       let authoritativeDiscountCount = 0;
 
-      if (acadConfig.academicYear && acadConfig.currentTerm) {
+      if (isPlatinum) {
+        let platTotalBilled = 0;
+        let platTotalPaid = 0;
+        ledgerMap["Platinum Daily Fees"] = { name: "Platinum Daily Fees", billed: 0, discount: 0, paid: 0, balance: 0 };
+
+        platinumSnap.docs.forEach((doc: any) => {
+          const data = doc.data();
+          const date = data.date;
+          const amt = Number(data.amountPaid) || 0;
+          const bill = Number(data.customBill) || 10;
+          const daily = getOrCreateDaily(date);
+
+          if (data.status === "paid" || amt > 0) {
+            platTotalPaid += amt;
+            daily.generalFees += amt;
+            const cat = catResults["General Student Fees"];
+            if (isInRange(date, ranges.today)) { cat.today.total += amt; cat.today.count++; }
+            if (isInRange(date, ranges.week)) { cat.week.total += amt; cat.week.count++; }
+            if (isInRange(date, ranges.month)) { cat.month.total += amt; cat.month.count++; }
+            const matchesTerm = (acadConfig.academicYear && acadConfig.currentTerm)
+              ? (data.academicYear === acadConfig.academicYear && data.term === acadConfig.currentTerm)
+              : isInRange(date, ranges.term);
+            if (matchesTerm) { cat.term.total += amt; cat.term.count++; }
+          }
+          platTotalBilled += bill;
+        });
+
+        ledgerMap["Platinum Daily Fees"].billed = platTotalBilled;
+        ledgerMap["Platinum Daily Fees"].paid = platTotalPaid;
+        ledgerMap["Platinum Daily Fees"].balance = Math.max(0, platTotalBilled - platTotalPaid);
+
+        authoritativeBilled = platTotalBilled;
+        authoritativePaid = platTotalPaid;
+        authoritativeBalance = Math.max(0, platTotalBilled - platTotalPaid);
+
+      } else if (acadConfig.academicYear && acadConfig.currentTerm) {
         const recordsMap = new Map();
         allFeeRecordsSnap.docs.forEach((doc: any) => {
           const d = doc.data();
@@ -424,7 +479,7 @@ export const useFinancialData = (acadConfig: any, showToast: any) => {
         catResults["General Student Fees"].term.total = authoritativePaid;
       }
 
-      const standardOrder = ["Tuition", "Admission", "PTA", "Maintenance", "Books", "Uniforms"];
+      const standardOrder = ["Tuition", "Admission", "PTA", "Maintenance", "Books", "Uniforms", "Platinum Daily Fees"];
       const finalLedger = Object.values(ledgerMap)
         .filter(item => (item.billed > 0 || item.paid > 0 || item.discount > 0 || item.balance > 0))
         .sort((a, b) => {

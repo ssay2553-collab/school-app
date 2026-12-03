@@ -25,6 +25,10 @@ export const SCHOOL_LOGOS: Record<string, any> = {
   abijah: require("../assets/abijah.png"),
   advent: require("../assets/advent.png"),
   josepac: require("../assets/josepac.png"),
+  gilead: require("../assets/gilead.png"),
+  phec: require("../assets/phec.png"),
+  sincere: require("../assets/sincere.png"),
+  spring: require("../assets/spring.png"),
 };
 
 export const getSchoolLogo = (schoolId?: string) => {

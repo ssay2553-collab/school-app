@@ -141,16 +141,20 @@ export default function ManageAssignments() {
           <Text style={[styles.actionBtnText, { color: '#EF4444' }]}>Delete</Text>
         </TouchableOpacity>
 
-        {item.status === 'rejected' && (
+        {(item.status === 'rejected' || item.status === 'pending') && (
           <TouchableOpacity
-            style={[styles.editBtn, { backgroundColor: primary }]}
+            style={[styles.editBtn, { backgroundColor: item.status === 'rejected' ? '#EF4444' : primary }]}
             onPress={() => {
-                // Future: Implement edit functionality
-                Alert.alert("Note", "Direct editing is coming soon. Please re-upload with the suggested changes for now.");
+              router.push({
+                pathname: "/teacher-dashboard/upload-assignment",
+                params: { editId: item.id },
+              });
             }}
           >
             <SVGIcon name="create-outline" size={18} color="#fff" />
-            <Text style={styles.editBtnText}>Fix & Re-upload</Text>
+            <Text style={styles.editBtnText}>
+              {item.status === 'rejected' ? 'Fix & Resubmit' : 'Edit'}
+            </Text>
           </TouchableOpacity>
         )}
       </View>

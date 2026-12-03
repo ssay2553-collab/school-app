@@ -57,7 +57,7 @@ export default function GeneralReportGenerator() {
   const schoolLogoAsset = getSchoolLogo(SCHOOL_CONFIG.schoolId);
 
   const [activeTab, setActiveTab] = useState<"reports" | "qa">("reports");
-  const [selectedReportType, setSelectedReportType] = useState<ReportType>("end_of_term");
+  const [selectedReportType, setSelectedReportType] = useState<ReportType>("general");
   const [term, setTerm] = useState<string>(acadConfig.currentTerm || "Term 1");
   const [academicYear, setAcademicYear] = useState<string>(
     acadConfig.academicYear || "2025/2026",
@@ -340,19 +340,19 @@ export default function GeneralReportGenerator() {
             <Text style={styles.sectionHeading}>SELECT REPORT TYPE</Text>
             <View style={styles.typeGrid}>
               <TouchableOpacity
-                onPress={() => setSelectedReportType("end_of_term")}
+                onPress={() => setSelectedReportType("general")}
                 style={[
                   styles.typeCard,
-                  selectedReportType === "end_of_term" && {
+                  (selectedReportType === "general" || selectedReportType === "end_of_term") && {
                     borderColor: primaryColor,
                     backgroundColor: "#F0F7FF",
                   },
                 ]}
               >
                 <Text style={styles.typeIcon}>🎓</Text>
-                <Text style={styles.typeTitle}>End of Term Report</Text>
+                <Text style={styles.typeTitle}>General Report</Text>
                 <Text style={styles.typeDesc}>
-                  11-section formal administrative report with attendance, new admissions, financials & academic performance
+                  Comprehensive 12-section administrative report with attendance, new admissions, financials, staff & academic performance
                 </Text>
               </TouchableOpacity>
 
@@ -369,24 +369,24 @@ export default function GeneralReportGenerator() {
                 <Text style={styles.typeIcon}>💰</Text>
                 <Text style={styles.typeTitle}>Financial Report</Text>
                 <Text style={styles.typeDesc}>
-                  Revenue collections vs previous term, fee arrears & operational expenditure analysis
+                  Revenue collections, itemized fee ledger breakdown, auxiliary payments & expenditure analysis
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() => setSelectedReportType("general_term")}
+                onPress={() => setSelectedReportType("mini")}
                 style={[
                   styles.typeCard,
-                  selectedReportType === "general_term" && {
+                  (selectedReportType === "mini" || selectedReportType === "general_term") && {
                     borderColor: primaryColor,
                     backgroundColor: "#F0F7FF",
                   },
                 ]}
               >
                 <Text style={styles.typeIcon}>📋</Text>
-                <Text style={styles.typeTitle}>General Term Report</Text>
+                <Text style={styles.typeTitle}>Mini Report</Text>
                 <Text style={styles.typeDesc}>
-                  Student population breakdown, attendance trends, academics & school activity logs
+                  Concise executive briefing strictly covering key enrolment, attendance, academic, and financial highlights
                 </Text>
               </TouchableOpacity>
             </View>

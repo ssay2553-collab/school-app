@@ -129,7 +129,12 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                   />
                 </View>
                 <Text style={styles.detailName}>
-                  {user.profile?.firstName} {user.profile?.lastName}
+                  {user.fullName ||
+                    user.displayName ||
+                    user.name ||
+                    user.profile?.fullName ||
+                    `${user.profile?.firstName || ""} ${user.profile?.lastName || ""}`.trim() ||
+                    "User"}
                 </Text>
                 <Text style={styles.detailRole}>
                   {user.adminRole || user.role.toUpperCase()}
@@ -663,7 +668,11 @@ export const UserDetailModal: React.FC<UserDetailModalProps> = ({
                     <View style={styles.infoRow}>
                       <Text style={styles.infoKey}>Current Class:</Text>
                       <Text style={styles.infoValue}>
-                        {allClasses.find((c) => c.id === user.classId)?.name ||
+                        {allClasses.find((c) => c.id === user.classId || c.name === user.classId || c.id === user.profile?.classId || c.name === user.profile?.classId)?.name ||
+                          user.classId ||
+                          user.className ||
+                          user.profile?.classId ||
+                          user.profile?.className ||
                           "N/A"}
                       </Text>
                     </View>

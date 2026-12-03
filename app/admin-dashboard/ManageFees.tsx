@@ -26,6 +26,7 @@ import { FeeSearchStrip } from "../../components/admin-dashboard/FeeSearchStrip"
 import { FeeStatsDashboard } from "../../components/admin-dashboard/FeeStatsDashboard";
 import { FeeStudentCard } from "../../components/admin-dashboard/FeeStudentCard";
 import { FeeAddDiscountModal } from "../../components/admin-dashboard/FeeAddDiscountModal";
+import { TierProtectedRoute } from "../../components/TierProtectedRoute";
 import SVGIcon from "../../components/SVGIcon";
 
 // Constants & Hooks
@@ -327,7 +328,8 @@ export default function ManageFees() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={["bottom", "left", "right"]}>
+    <TierProtectedRoute featureId="admin_manage_fees">
+      <SafeAreaView style={styles.container} edges={["bottom", "left", "right"]}>
       <StatusBar barStyle="dark-content" />
       <FeeHeader
         primaryBrand={primaryBrand}
@@ -648,5 +650,6 @@ export default function ManageFees() {
         canEdit={canEdit}
       />
     </SafeAreaView>
+  </TierProtectedRoute>
   );
 }

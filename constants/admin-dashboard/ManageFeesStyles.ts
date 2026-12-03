@@ -39,7 +39,6 @@ export const styles = StyleSheet.create({
     borderBottomRightRadius: 30,
     zIndex: 1,
     ...SHADOWS.medium,
-    elevation: 10,
   },
   navBar: {
     flexDirection: "row",
@@ -93,7 +92,6 @@ export const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 12,
     zIndex: 1001,
-    elevation: 21,
   },
   archiveToggle: {
     paddingHorizontal: 12,

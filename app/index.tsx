@@ -22,7 +22,7 @@ import { getSchoolLogo } from "../constants/Logos";
 import { COLORS, SHADOWS } from "../constants/theme";
 import { useAuth } from "../contexts/AuthContext";
 import { getTeacherClasses } from "../lib/classHelpers";
-import { isDualRoleTeacherParent } from "../utils/authUnify";
+import { isAdminUser, isDualRoleTeacherParent } from "../utils/authUnify";
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -52,15 +52,15 @@ export default function WelcomeScreen() {
   const handleGetStarted = () => {
     if (appUser) {
       const role = (appUser.role || "").toLowerCase();
-      const adminRole = (appUser.adminRole || "").toLowerCase();
-
-      const isAdmin = role.includes("admin") || adminRole !== "";
+      const isAdmin = isAdminUser(appUser);
       const isDualRole = isDualRoleTeacherParent(appUser);
       const isTeacher =
-        role === "teacher" ||
-        role === "staff" ||
-        getTeacherClasses(appUser).length > 0 ||
-        (appUser.subjects || []).length > 0;
+        !isAdmin && (
+          role === "teacher" ||
+          role === "staff" ||
+          getTeacherClasses(appUser).length > 0 ||
+          (appUser.subjects || []).length > 0
+        );
       const isParent = role === "parent";
       const isStudent = role === "student";
 

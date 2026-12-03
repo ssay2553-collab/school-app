@@ -20,6 +20,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SVGIcon from "../../components/SVGIcon";
+import { TierProtectedRoute } from "../../components/TierProtectedRoute";
 import { VIBE, styles as feeStyles } from "../../constants/admin-dashboard/ManageFeesStyles";
 import { useAuth } from "../../contexts/AuthContext";
 import { db } from "../../firebaseConfig";
@@ -91,7 +92,8 @@ export default function FeeDailyTransactions() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={["bottom"]}>
+    <TierProtectedRoute featureId="admin_daily_financials">
+      <SafeAreaView style={styles.container} edges={["bottom"]}>
       <StatusBar barStyle="light-content" />
       <LinearGradient colors={[VIBE.primary, "#4F46E5"]} style={styles.header}>
         <View style={styles.navBar}>
@@ -218,6 +220,7 @@ export default function FeeDailyTransactions() {
         )}
       </View>
     </SafeAreaView>
+  </TierProtectedRoute>
   );
 }
 

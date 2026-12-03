@@ -23,7 +23,8 @@ import { useAuth } from "../../../contexts/AuthContext";
 import SVGIcon from "../../SVGIcon";
 import { SHADOWS } from "../../../constants/theme";
 import { CelebrationModal } from "./CelebrationModal";
-import { SPELLING_WORDS_POOL, SpellingWord, REMARKS, WRONG_REMARKS } from "./GameConstants";
+import { REMARKS, WRONG_REMARKS } from "./GameTypes";
+import { SPELLING_WORDS_POOL, SpellingWord } from "./SpellingData";
 import { syncAchievementsToCloud, getStudentNameFromUser } from "../../../utils/gameSync";
 
 interface SpellingBeeGameProps {

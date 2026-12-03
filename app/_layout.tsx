@@ -55,7 +55,9 @@ function RouteGuard() {
   const navigationState = useRootNavigationState();
 
   useEffect(() => {
-    if (!navigationState?.key || loading) return;
+    // Crucial: Wait if Auth is loading OR if Firebase user is logged in but profile (appUser) is still syncing
+    const isSyncing = loading || (!!auth.currentUser && !appUser);
+    if (!navigationState?.key || isSyncing) return;
 
     const segment = segments?.[0];
     const isLanding =

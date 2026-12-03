@@ -6,9 +6,16 @@ export interface User {
   username?: string;
   pin?: string;
   email?: string;
+  fullName?: string;
+  displayName?: string;
+  name?: string;
+  className?: string;
   profile: {
     firstName: string;
     lastName: string;
+    fullName?: string;
+    classId?: string;
+    className?: string;
     email?: string;
     phone?: string;
     gender?: string;

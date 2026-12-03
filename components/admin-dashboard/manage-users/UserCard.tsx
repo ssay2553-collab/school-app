@@ -62,14 +62,23 @@ export const UserCard = React.memo(({
         </View>
         <View style={{ flex: 1, marginLeft: 15 }}>
           <Text style={styles.userName}>
-            {user.profile?.firstName} {user.profile?.lastName}
+            {user.fullName ||
+              user.displayName ||
+              user.name ||
+              user.profile?.fullName ||
+              `${user.profile?.firstName || ""} ${user.profile?.lastName || ""}`.trim() ||
+              "User"}
           </Text>
           <Text style={styles.userSubText}>
             {user.status === "archived"
               ? `Archived (${user.archivedInYear || "N/A"})`
               : user.status === "pending_activation"
               ? `Pending Activation (Code: ${user.signupCode})`
-              : allClasses.find((c) => c.id === user.classId)?.name ||
+              : allClasses.find((c) => c.id === user.classId || c.name === user.classId || c.id === user.profile?.classId || c.name === user.profile?.classId)?.name ||
+                user.classId ||
+                user.className ||
+                user.profile?.classId ||
+                user.profile?.className ||
                 user.adminRole ||
                 user.role.toUpperCase()}
           </Text>

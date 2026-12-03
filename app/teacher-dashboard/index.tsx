@@ -231,6 +231,7 @@ export default function TeacherDashboard() {
                   route: "/shared/daily-financials",
                   icon: "receipt",
                   color: "#00838F", // Warm Teal
+                  featureId: "teacher_daily_financials",
                 },
               ]
             : []),
@@ -241,6 +242,14 @@ export default function TeacherDashboard() {
             icon: "checkmark-done-circle",
             color: "#388E3C", // Warm Forest Green
             featureId: "teacher_staff_attendance",
+          },
+          {
+            title: "Pickup Verification",
+            subtitle: "Verify 6-Digit Code",
+            route: "/shared/pickup-verification",
+            icon: "key",
+            color: "#6A1B9A", // Deep Purple
+            featureId: "teacher_pickup_verification",
           },
           {
             title: "Student Profiles",

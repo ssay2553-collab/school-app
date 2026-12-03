@@ -15,47 +15,59 @@ const brandSecondary =
 const surfaceColor = Constants.expoConfig?.extra?.surfaceColor || "#fefefe";
 
 /* -----------------------------------------------------
-   SHADOWS
+   SHADOWS (Optimized for Android & Multi-platform Modern UI)
 ----------------------------------------------------- */
 export const SHADOWS = {
   light: Platform.select({
-    web: { boxShadow: "0 1px 2px rgba(0,0,0,0.05)" },
+    web: { boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02)" },
     default: {
-      shadowColor: "#000",
+      shadowColor: "#0f172a",
       shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.05,
-      shadowRadius: 2,
+      shadowOpacity: 0.04,
+      shadowRadius: 3,
       elevation: 1,
     }
   }) as any,
   small: Platform.select({
-    web: { boxShadow: "0 2px 3px rgba(0,0,0,0.1)" },
+    web: { boxShadow: "0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04)" },
     default: {
-      shadowColor: "#000",
+      shadowColor: "#0f172a",
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
-      shadowRadius: 3,
+      shadowOpacity: 0.06,
+      shadowRadius: 6,
       elevation: 2,
     }
   }) as any,
   medium: Platform.select({
-    web: { boxShadow: "0 4px 6px rgba(0,0,0,0.1)" },
+    web: { boxShadow: "0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04)" },
     default: {
-      shadowColor: "#000",
+      shadowColor: "#0f172a",
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.1,
-      shadowRadius: 6,
-      elevation: 3,
+      shadowOpacity: 0.08,
+      shadowRadius: 10,
+      elevation: 3.5,
     }
   }) as any,
   large: Platform.select({
-    web: { boxShadow: "0 6px 8px rgba(0,0,0,0.15)" },
+    web: { boxShadow: "0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.04)" },
     default: {
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.15,
-      shadowRadius: 8,
+      shadowColor: "#0f172a",
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.12,
+      shadowRadius: 16,
       elevation: 5,
+    }
+  }) as any,
+
+  // Soft colored accent shadow helper for active cards/buttons
+  colored: (color: string, opacity = 0.25, elevation = 4) => Platform.select({
+    web: { boxShadow: `0 8px 20px ${color}${Math.round(opacity * 255).toString(16).padStart(2, '0')}` },
+    default: {
+      shadowColor: color,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: opacity,
+      shadowRadius: 10,
+      elevation,
     }
   }) as any,
 };

@@ -1,6 +1,4 @@
-import * as DocumentPicker from "expo-document-picker";
-import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState, useCallback, memo } from "react";
 import {
   ActivityIndicator,
@@ -17,6 +15,8 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Animatable from "react-native-animatable";
+import { LinearGradient } from "expo-linear-gradient";
+import * as DocumentPicker from "expo-document-picker";
 import SVGIcon from "../../components/SVGIcon";
 import { COLORS, SHADOWS } from "../../constants/theme";
 import { useToast } from "../../contexts/ToastContext";
@@ -49,13 +49,13 @@ const webInputStyle = Platform.OS === 'web' ? {
 /* =========================================================
    SUB-COMPONENT: HEADER
    ========================================================= */
-const Header = memo(({ onBack, onOpenArchive }: { onBack: () => void; onOpenArchive: () => void }) => (
+const Header = memo(({ onBack, onOpenArchive, isEditing }: { onBack: () => void; onOpenArchive: () => void; isEditing?: boolean }) => (
   <LinearGradient colors={[COLORS.primary, "#1E293B"]} style={styles.headerGradient}>
     <View style={styles.headerTitleRow}>
       <TouchableOpacity onPress={onBack} style={styles.backBtn}>
         <SVGIcon name="arrow-back" size={24} color="#fff" />
       </TouchableOpacity>
-      <Text style={styles.headerTitle}>Post Assignment</Text>
+      <Text style={styles.headerTitle}>{isEditing ? "Edit Assignment" : "Post Assignment"}</Text>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <TouchableOpacity onPress={onOpenArchive} style={styles.archiveBtn} accessibilityLabel="Sent Assignments Archive">
           <SVGIcon name="list" size={24} color={COLORS.secondary} />
@@ -393,14 +393,17 @@ export default function UploadAssignment() {
   const { appUser } = useAuth();
   const insets = useSafeAreaInsets();
 
+  const { editId } = useLocalSearchParams<{ editId?: string }>();
+
   const {
-    loading, fetchingMetadata, teacherClasses, selectedClassId, setSelectedClassId,
+    loading, fetchingMetadata, isEditing, rejectionFeedback, loadingEditData,
+    teacherClasses, selectedClassId, setSelectedClassId,
     selectedSubject, setSelectedSubject, title, setTitle, description, setDescription,
     type, setType, dueDate, setDueDate, file, setFile, uploadingFile, questions,
     hasUnsavedChanges, addQuestion, updateQuestion, updateOption, addOption,
     removeQuestion, handleUpload, reuploadSentAssignment, handleWebDateChange, handleWebTimeChange,
     subjects, updatePreschoolQuestion, updateMathematicsQuestion
-  } = useUploadAssignment();
+  } = useUploadAssignment(editId);
 
   const { sentAssignments, deleteAssignmentFromHistory, deleteBulkAssignments } = useSentAssignments(appUser?.uid);
 
@@ -470,16 +473,29 @@ export default function UploadAssignment() {
     if (success) router.replace("/teacher-dashboard");
   };
 
-  if (fetchingMetadata) return <View style={styles.center}><ActivityIndicator size="large" color={COLORS.primary} /></View>;
+  if (fetchingMetadata || loadingEditData) return <View style={styles.center}><ActivityIndicator size="large" color={COLORS.primary} /></View>;
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <StatusBar barStyle="light-content" />
-      <Header onBack={handleBack} onOpenArchive={() => setShowSentModal(true)} />
+      <Header onBack={handleBack} onOpenArchive={() => setShowSentModal(true)} isEditing={isEditing} />
 
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 12, paddingBottom: 100 + insets.bottom }}>
           
+          {rejectionFeedback ? (
+            <Animatable.View animation="fadeInDown" style={styles.rejectionBanner}>
+              <View style={styles.rejectionHeaderRow}>
+                <SVGIcon name="alert-circle" size={20} color="#EF4444" />
+                <Text style={styles.rejectionBannerTitle}>Admin Rejection Feedback</Text>
+              </View>
+              <Text style={styles.rejectionBannerText}>{rejectionFeedback}</Text>
+              <Text style={styles.rejectionBannerNote}>
+                Please review the feedback above, make your corrections, and tap "Resubmit for Approval" below.
+              </Text>
+            </Animatable.View>
+          ) : null}
+
           <AssignmentDetailsCard
             title={title} setTitle={setTitle}
             description={description} setDescription={setDescription}
@@ -527,7 +543,7 @@ export default function UploadAssignment() {
         <TouchableOpacity style={[styles.submitBtn, loading && { opacity: 0.7 }]} onPress={onPost} disabled={loading || uploadingFile}>
           <LinearGradient colors={[COLORS.primary, "#4F46E5"]} style={styles.submitBtnGradient}>
             {loading || uploadingFile ? <ActivityIndicator color="#fff" /> : (
-              <><Text style={styles.submitBtnText}>Post Assignment</Text><SVGIcon name="send" size={20} color="#fff" style={{ marginLeft: 10 }} /></>
+              <><Text style={styles.submitBtnText}>{isEditing ? "Resubmit for Approval" : "Post Assignment"}</Text><SVGIcon name="send" size={20} color="#fff" style={{ marginLeft: 10 }} /></>
             )}
           </LinearGradient>
         </TouchableOpacity>
@@ -661,5 +677,40 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#1E293B',
     lineHeight: 20,
+  },
+  rejectionBanner: {
+    backgroundColor: "#FEF2F2",
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#FEE2E2",
+    ...SHADOWS.small,
+  },
+  rejectionHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 6,
+  },
+  rejectionBannerTitle: {
+    fontSize: 13,
+    fontWeight: "900",
+    color: "#EF4444",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+  rejectionBannerText: {
+    fontSize: 14,
+    color: "#991B1B",
+    fontWeight: "600",
+    lineHeight: 20,
+    fontStyle: "italic",
+    marginBottom: 8,
+  },
+  rejectionBannerNote: {
+    fontSize: 11,
+    color: "#B91C1C",
+    fontWeight: "700",
   },
 });

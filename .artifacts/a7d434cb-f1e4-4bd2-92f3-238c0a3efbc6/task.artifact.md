@@ -1,0 +1,5 @@
+- `[ ]` Create GameTypes.ts for shared global constants and types
+- `[ ]` Create individual game data files (QuizData, WordData, ScrambleData, WritingData, MathSprintData, SpellingData)
+- `[ ]` Update all game components and router imports to use the new modular files
+- `[ ]` Remove the legacy GameConstants.ts file
+- `[ ]` Verify build / TypeScript compilation

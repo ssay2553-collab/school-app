@@ -3,6 +3,7 @@ import * as FileSystem from "expo-file-system";
 import * as ImageManipulator from "expo-image-manipulator";
 import { Platform } from "react-native";
 import { isNative } from "./platform";
+import { compressAndResizeImage } from "./imageCompressor";
 
 /**
  * Converts a raw Base64 string into a PNG data URI.
@@ -17,34 +18,10 @@ function ensurePngDataUri(base64: string): string {
 
 export const uriToBase64 = async (uri: string): Promise<string> => {
   if (!uri) return "";
-  if (uri.startsWith("data:")) return uri;
-
   try {
-    if (Platform.OS === "web") {
-      const response = await fetch(uri);
-      const blob = await response.blob();
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-    } else {
-      const manipResult = await ImageManipulator.manipulateAsync(
-        uri,
-        [{ resize: { width: 300, height: 300 } }],
-        { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG, base64: true }
-      );
-      if (manipResult.base64) {
-        return `data:image/jpeg;base64,${manipResult.base64}`;
-      }
-      const base64Data = await FileSystem.readAsStringAsync(manipResult.uri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-      return `data:image/jpeg;base64,${base64Data}`;
-    }
+    return await compressAndResizeImage(uri, 300, 300, 0.65);
   } catch (e) {
-    console.error("Error converting URI to base64:", e);
+    console.error("Error converting URI to compressed base64:", e);
     return uri;
   }
 };

@@ -34,6 +34,7 @@ import { AdminEventStats } from "../../components/admin-dashboard/AdminEventStat
 import DashboardHeader from "../../components/DashboardHeader";
 import StationaryBackground from "../../components/StationaryBackground";
 import { useUpcomingEvents } from "../../hooks/useUpcomingEvents";
+import { useSchoolClosure } from "../../hooks/useSchoolClosure";
 
 const { width } = Dimensions.get("window");
 
@@ -44,6 +45,7 @@ export default function ParentDashboard() {
   const config = useSchoolConfig();
   const { totalUnread, assignmentUnread } = useUnreadCounts();
   const { upcomingEvents, loading: eventsLoading } = useUpcomingEvents(2);
+  const { isSchoolClosed } = useSchoolClosure();
 
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(true);
@@ -219,6 +221,13 @@ export default function ParentDashboard() {
           path: "/parent-dashboard/attendance",
         },
         {
+          title: "Child Pickup",
+          subtitle: "6-Digit code",
+          icon: "key",
+          color: "#dc2626",
+          path: "/parent-dashboard/pickup-request",
+        },
+        {
           title: "Weekly Topics",
           subtitle: "Class learning plan",
           icon: "book-outline",
@@ -252,6 +261,7 @@ export default function ParentDashboard() {
           icon: "wallet",
           color: "#f59e0b",
           path: "/parent-dashboard/student-fee-history",
+          featureId: "parent_fee_history",
         },
         ...(hasDailyCollectionChild
           ? [
@@ -471,7 +481,28 @@ export default function ParentDashboard() {
 
         <View style={styles.contentContainer}>
           <View style={styles.mainContent}>
-            {outstandingFeeBalance > 0 && (
+            {isSchoolClosed && (
+              <Animatable.View animation="fadeInDown" duration={600} style={[styles.notificationBanner, { backgroundColor: "#FEF2F2", borderColor: "#EF4444", marginBottom: 16 }]}>
+                <TouchableOpacity
+                  style={styles.bannerContent}
+                  onPress={() => router.push("/parent-dashboard/pickup-request" as any)}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.bannerIconBox, { backgroundColor: "#FEE2E2" }]}>
+                    <SVGIcon name="key" size={22} color="#DC2626" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.bannerTitle, { color: "#991B1B" }]}>School is Closed 🏫</Text>
+                    <Text style={[styles.bannerText, { color: "#7F1D1D" }]}>
+                      School closed time reached. Tap here to generate your child pickup 6-digit code.
+                    </Text>
+                  </View>
+                  <SVGIcon name="chevron-forward" size={18} color="#DC2626" />
+                </TouchableOpacity>
+              </Animatable.View>
+            )}
+
+            {outstandingFeeBalance > 0 && isFeatureEnabled(acadConfig.category, "parent_fee_history") && (
               <Animatable.View animation="fadeInDown" duration={600} style={[styles.notificationBanner, { backgroundColor: "#FEF2F2", borderColor: "#FCA5A5", marginBottom: 16 }]}>
                 <TouchableOpacity
                   style={styles.bannerContent}

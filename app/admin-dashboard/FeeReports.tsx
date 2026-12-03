@@ -20,6 +20,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SVGIcon from "../../components/SVGIcon";
+import { TierProtectedRoute } from "../../components/TierProtectedRoute";
 import { SCHOOL_CONFIG } from "../../constants/Config";
 import { VIBE } from "../../constants/admin-dashboard/ManageFeesStyles";
 import { useAuth } from "../../contexts/AuthContext";
@@ -262,7 +263,8 @@ export default function FeeReports() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={["bottom"]}>
+    <TierProtectedRoute featureId="admin_manage_fees">
+      <SafeAreaView style={styles.container} edges={["bottom"]}>
       <StatusBar barStyle="light-content" />
       <LinearGradient colors={[VIBE.primary, "#4F46E5"]} style={styles.header}>
         <View style={styles.navBar}>
@@ -435,6 +437,7 @@ export default function FeeReports() {
         </>
       )}
     </SafeAreaView>
+  </TierProtectedRoute>
   );
 }
 

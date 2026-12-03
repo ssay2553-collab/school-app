@@ -172,14 +172,56 @@ export const resetUserPasswordWithToken = onCall(async (req) => {
           .limit(1)
           .get();
       }
+
+      if (querySnap.empty) {
+        querySnap = await usersRef
+          .where("profile.username", "==", searchTarget)
+          .limit(1)
+          .get();
+      }
+
+      if (querySnap.empty) {
+        querySnap = await usersRef
+          .where("studentId", "==", searchTarget)
+          .limit(1)
+          .get();
+      }
+
+      if (querySnap.empty) {
+        querySnap = await usersRef
+          .where("profile.studentId", "==", searchTarget)
+          .limit(1)
+          .get();
+      }
     }
 
-    // 2. If searchTarget failed or wasn't provided, search directly by parentLinkCode or signupCode matching cleanToken
+    // 2. If searchTarget failed or wasn't provided, search directly by secretCode, resetPassword, tempPassword, parentLinkCode or signupCode matching cleanToken
     if ((!querySnap || querySnap.empty) && cleanToken) {
       querySnap = await usersRef
-        .where("parentLinkCode", "==", cleanToken)
+        .where("secretCode", "==", cleanToken)
         .limit(1)
         .get();
+
+      if (querySnap.empty) {
+        querySnap = await usersRef
+          .where("resetPassword", "==", cleanToken)
+          .limit(1)
+          .get();
+      }
+
+      if (querySnap.empty) {
+        querySnap = await usersRef
+          .where("tempPassword", "==", cleanToken)
+          .limit(1)
+          .get();
+      }
+
+      if (querySnap.empty) {
+        querySnap = await usersRef
+          .where("parentLinkCode", "==", cleanToken)
+          .limit(1)
+          .get();
+      }
 
       if (querySnap.empty) {
         querySnap = await usersRef
@@ -198,15 +240,23 @@ export const resetUserPasswordWithToken = onCall(async (req) => {
     userData = matchedDoc.data();
   }
 
-  // Verify token against signupCode, secretCode, or parentLinkCode
-  const storedToken = (
-    userData?.signupCode ||
-    userData?.secretCode ||
-    userData?.parentLinkCode ||
-    ""
-  ).toString().trim().toUpperCase();
+  // Verify token against resetPassword, tempPassword, secretCode, signupCode, or parentLinkCode
+  const validTokens = [
+    userData?.resetPassword,
+    userData?.tempPassword,
+    userData?.secretCode,
+    userData?.signupCode,
+    userData?.parentLinkCode,
+    userData?.profile?.resetPassword,
+    userData?.profile?.tempPassword,
+    userData?.profile?.secretCode,
+    userData?.profile?.signupCode,
+    userData?.profile?.parentLinkCode,
+  ]
+    .filter(Boolean)
+    .map((t: any) => t.toString().trim().toUpperCase());
 
-  if (!storedToken || storedToken !== cleanToken) {
+  if (!validTokens.includes(cleanToken)) {
     throw new HttpsError("permission-denied", "Invalid reset token. Please check your link code.");
   }
 
@@ -266,6 +316,22 @@ export const updateUserPassword = onCall(async (req) => {
 
       if (isClassTeacher) {
         authorized = true;
+      }
+    }
+  }
+
+  if (!authorized && callerData?.role === "parent") {
+    const parentChildren = callerData?.childrenIds || callerData?.profile?.childrenIds || [];
+    if (Array.isArray(parentChildren) && parentChildren.includes(uid)) {
+      authorized = true;
+    } else {
+      const targetUser = await db.collection("users").doc(uid).get();
+      const targetData = targetUser.data();
+      if (targetUser.exists && targetData?.role === "student") {
+        const parentUids = targetData.parentUids || [];
+        if (Array.isArray(parentUids) && parentUids.includes(auth.uid)) {
+          authorized = true;
+        }
       }
     }
   }

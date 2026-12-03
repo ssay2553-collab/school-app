@@ -11,7 +11,8 @@ import {
 import { safeSpeak, safeStop } from "../../../utils/safeSpeech";
 import SVGIcon from "../../SVGIcon";
 import { usePersistedState } from "../../../hooks/student-dashboard/usePersistedState";
-import { WORD_DATA, REMARKS, WRONG_REMARKS } from "./GameConstants";
+import { REMARKS, WRONG_REMARKS } from "./GameTypes";
+import { WORD_DATA } from "./WordData";
 import { CelebrationModal } from "./CelebrationModal";
 import { SHADOWS } from "../../../constants/theme";
 import { useAuth } from "../../../contexts/AuthContext";

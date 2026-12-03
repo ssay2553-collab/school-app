@@ -68,6 +68,17 @@ export const StudentRow = memo(({
     >
       <View style={styles.studentCardMain}>
         <TouchableOpacity
+          onPress={() => onToggleSelection(item.uid)}
+          style={{ paddingRight: 8, justifyContent: "center" }}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <SVGIcon
+            name={isSelected ? "checkbox" : "square-outline"}
+            size={22}
+            color={isSelected ? VIBE.primary : "#94A3B8"}
+          />
+        </TouchableOpacity>
+        <TouchableOpacity
             onPress={() => onToggleSelection(item.uid)}
             style={[
                 styles.studentAvatar,
@@ -76,19 +87,16 @@ export const StudentRow = memo(({
                 isSelected && { backgroundColor: VIBE.primary, borderColor: VIBE.primary },
             ]}
         >
-          {isSelected ? (
-            <SVGIcon name="checkbox" size={24} color="#fff" />
-          ) : (
-            <Text
-                style={[
-                styles.studentAvatarText,
-                isPaid && { color: VIBE.success },
-                isAbsent && { color: VIBE.danger },
-                ]}
-            >
-                {item.fullName.charAt(0)}
-            </Text>
-          )}
+          <Text
+              style={[
+              styles.studentAvatarText,
+              isPaid && { color: VIBE.success },
+              isAbsent && { color: VIBE.danger },
+              isSelected && { color: "#fff" },
+              ]}
+          >
+              {item.fullName.charAt(0)}
+          </Text>
         </TouchableOpacity>
         <View style={styles.studentInfo}>
           <View style={styles.studentNameRow}>

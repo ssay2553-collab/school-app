@@ -10,15 +10,27 @@ import * as Animatable from "react-native-animatable";
 import { safeSpeak, safeStop } from "../../../utils/safeSpeech";
 import SVGIcon from "../../SVGIcon";
 import { usePersistedState } from "../../../hooks/student-dashboard/usePersistedState";
-import { QUIZ_DATA, REMARKS, WRONG_REMARKS } from "./GameConstants";
+import { REMARKS, WRONG_REMARKS } from "./GameTypes";
+import { QUIZ_DATA, Department } from "./QuizData";
 import { CelebrationModal } from "./CelebrationModal";
 import { SHADOWS } from "../../../constants/theme";
 import { useAuth } from "../../../contexts/AuthContext";
 import { syncAchievementsToCloud, getStudentNameFromUser } from "../../../utils/gameSync";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../../../firebaseConfig";
 
 const getRandomRemark = (isCorrect: boolean = true) => {
   const list = isCorrect ? REMARKS : WRONG_REMARKS;
   return list[Math.floor(Math.random() * list.length)];
+};
+
+const resolveStudentDepartment = (departmentStr: string, className: string): Department => {
+  const dept = (departmentStr || "").toLowerCase();
+  const name = (className || "").toUpperCase();
+  if (dept.includes("shs") || name.includes("SHS")) return "SHS";
+  if (dept.includes("jhs") || name.includes("JHS") || name.includes("BASIC 7") || name.includes("BASIC 8") || name.includes("BASIC 9")) return "JHS";
+  if (dept.includes("upper") || name.includes("BASIC 4") || name.includes("BASIC 5") || name.includes("BASIC 6")) return "UPPER_PRIMARY";
+  return "LOWER_PRIMARY";
 };
 
 interface QuizGameProps {
@@ -28,6 +40,8 @@ interface QuizGameProps {
 export const QuizGame: React.FC<QuizGameProps> = ({ onExit }) => {
   const { appUser } = useAuth();
   const [level, setLevel] = usePersistedState("@quiz_level", 1);
+  const [studentDepartment, setStudentDepartment] = useState<Department>("LOWER_PRIMARY");
+  const [loadingDept, setLoadingDept] = useState(true);
   const [questions, setQuestions] = useState<any[]>([]);
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState(0);
@@ -36,10 +50,37 @@ export const QuizGame: React.FC<QuizGameProps> = ({ onExit }) => {
   const [remark, setRemark] = useState<string>("");
   const [showSummary, setShowSummary] = useState(false);
 
+  useEffect(() => {
+    let isMounted = true;
+    const fetchDepartment = async () => {
+      try {
+        if (!appUser?.classId) {
+          setLoadingDept(false);
+          return;
+        }
+        const classSnap = await getDoc(doc(db, "classes", appUser.classId));
+        if (classSnap.exists() && isMounted) {
+          const classData = classSnap.data() as any;
+          const dept = resolveStudentDepartment(classData.department || "", classData.name || "");
+          setStudentDepartment(dept);
+        }
+      } catch (err) {
+        console.error("Failed to fetch student department for quiz:", err);
+      } finally {
+        if (isMounted) setLoadingDept(false);
+      }
+    };
+    fetchDepartment();
+    return () => { isMounted = false; };
+  }, [appUser?.classId]);
+
   const startStage = useCallback(() => {
-    let pool = QUIZ_DATA.filter((q) => q.level === level);
+    let pool = QUIZ_DATA.filter((q) => q.department === studentDepartment && q.difficulty === level);
     if (pool.length === 0) {
-      pool = QUIZ_DATA.filter((q) => q.level <= level);
+      pool = QUIZ_DATA.filter((q) => q.department === studentDepartment && q.difficulty <= level);
+    }
+    if (pool.length === 0) {
+      pool = QUIZ_DATA.filter((q) => q.department === studentDepartment);
     }
     if (pool.length === 0) {
       pool = QUIZ_DATA;
@@ -60,12 +101,14 @@ export const QuizGame: React.FC<QuizGameProps> = ({ onExit }) => {
     setIsCorrect(null);
     setRemark("");
     setShowSummary(false);
-  }, [level]);
+  }, [level, studentDepartment]);
 
   useEffect(() => {
-    startStage();
+    if (!loadingDept) {
+      startStage();
+    }
     return () => { safeStop(); };
-  }, [startStage]);
+  }, [startStage, loadingDept]);
 
   useEffect(() => {
     if (questions[index]) {
@@ -109,6 +152,13 @@ export const QuizGame: React.FC<QuizGameProps> = ({ onExit }) => {
     }, 1500);
   };
 
+  if (loadingDept || !questions[index])
+    return (
+      <View style={[styles.gameContainer, styles.center]}>
+        <ActivityIndicator color="#fff" size="large" />
+      </View>
+    );
+
   if (showSummary)
     return (
       <CelebrationModal
@@ -124,7 +174,6 @@ export const QuizGame: React.FC<QuizGameProps> = ({ onExit }) => {
     );
 
   const q = questions[index];
-  if (!q) return <ActivityIndicator color="#fff" />;
 
   return (
     <View style={styles.gameContainer}>
@@ -138,7 +187,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({ onExit }) => {
         </TouchableOpacity>
       </View>
       <View style={styles.questionContainer}>
-        <Text style={styles.topicBadge}>{q.topic}</Text>
+        <Text style={styles.topicBadge}>{q.topic} ({q.classLevel})</Text>
         <Text style={styles.questionText}>{q.question}</Text>
         {remark ? (
           <Animatable.Text
@@ -173,6 +222,7 @@ export const QuizGame: React.FC<QuizGameProps> = ({ onExit }) => {
 };
 
 const styles = StyleSheet.create({
+  center: { justifyContent: "center", alignItems: "center" },
   gameContainer: { flex: 1, padding: 25 },
   gameHeader: {
     flexDirection: "row",

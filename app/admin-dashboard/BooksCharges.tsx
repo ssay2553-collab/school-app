@@ -326,7 +326,7 @@ export default function BooksCharges() {
                   paddingHorizontal: 20,
                   flexDirection: "row",
                   flexWrap: "wrap",
-                  gap: 12,
+                  gap: 10,
                   marginTop: 10,
                   paddingBottom: 15,
                 },
@@ -334,38 +334,66 @@ export default function BooksCharges() {
             >
               <LinearGradient
                 colors={[THEME.primary, THEME.secondary]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
                 style={[
                   styles.statBox,
-                  { width: Math.max(150, (width - 52) / 2) },
+                  { flex: 1, minWidth: 105, height: 95, padding: 14, borderRadius: 20 },
                 ]}
               >
                 <Text style={styles.statLabel}>TERM BILLED</Text>
-                <Text style={styles.statValue}>
+                <Text style={[styles.statValue, { fontSize: 17 }]} numberOfLines={1} adjustsFontSizeToFit>
                   ₵{(stats.totalBilled || 0).toLocaleString()}
                 </Text>
                 <SVGIcon
                   name="receipt"
-                  size={24}
+                  size={22}
                   color="rgba(255,255,255,0.3)"
-                  style={styles.statIcon}
+                  style={{ position: "absolute", bottom: 12, right: 12 }}
                 />
               </LinearGradient>
               <LinearGradient
                 colors={[VIBE.success, "#059669"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
                 style={[
                   styles.statBox,
-                  { width: Math.max(150, (width - 52) / 2) },
+                  { flex: 1, minWidth: 105, height: 95, padding: 14, borderRadius: 20 },
                 ]}
               >
-                <Text style={styles.statLabel}>TERM COLLECTED</Text>
-                <Text style={styles.statValue}>
+                <Text style={styles.statLabel}>COLLECTED</Text>
+                <Text style={[styles.statValue, { fontSize: 17 }]} numberOfLines={1} adjustsFontSizeToFit>
                   ₵{(stats.totalCollected || 0).toLocaleString()}
                 </Text>
                 <SVGIcon
                   name="cash"
-                  size={24}
+                  size={22}
                   color="rgba(255,255,255,0.3)"
-                  style={styles.statIcon}
+                  style={{ position: "absolute", bottom: 12, right: 12 }}
+                />
+              </LinearGradient>
+              <LinearGradient
+                colors={
+                  ((stats.totalBilled || 0) - (stats.totalCollected || 0)) > 0
+                    ? ["#F59E0B", "#D97706"]
+                    : ["#10B981", "#059669"]
+                }
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={[
+                  styles.statBox,
+                  { flex: 1, minWidth: 105, height: 95, padding: 14, borderRadius: 20 },
+                ]}
+              >
+                <Text style={styles.statLabel}>OUTSTANDING</Text>
+                <Text style={[styles.statValue, { fontSize: 17 }]} numberOfLines={1} adjustsFontSizeToFit>
+                  ₵{Math.max(0, (stats.totalBilled || 0) - (stats.totalCollected || 0)).toLocaleString()}
+                </Text>
+                <SVGIcon
+                  name={((stats.totalBilled || 0) - (stats.totalCollected || 0)) > 0 ? "alert-circle" : "checkmark-circle"}
+                  size={22}
+                  color="rgba(255,255,255,0.3)"
+                  style={{ position: "absolute", bottom: 12, right: 12 }}
                 />
               </LinearGradient>
             </View>

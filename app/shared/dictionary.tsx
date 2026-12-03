@@ -459,7 +459,7 @@ export default function SharedDictionaryScreen() {
                     )}
                   </View>
 
-                  <div style={{ display: 'flex', gap: 8 }} className="flex-row gap-2">
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
                     <TouchableOpacity
                       style={[styles.iconActionBtn, { backgroundColor: brandPrimary + '15' }]}
                       onPress={() => handleSpeak(entryData.word)}
@@ -480,7 +480,7 @@ export default function SharedDictionaryScreen() {
                     >
                       <SVGIcon name="share-social" size={20} color="#64748B" />
                     </TouchableOpacity>
-                  </div>
+                  </View>
                 </View>
 
                 {errorMessage && (

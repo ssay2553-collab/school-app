@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { SHADOWS } from "../../constants/theme";
-import { isFeatureEnabled } from "../../constants/tierPermissions";
+import { isFeatureEnabled, normalizeCategory } from "../../constants/tierPermissions";
 import { useAcademicConfig } from "../../hooks/useAcademicConfig";
 import { getTeacherClasses } from "../../lib/classHelpers";
 import { AdminEventStats } from "../../components/admin-dashboard/AdminEventStats";
@@ -88,6 +88,21 @@ export default function AdminDashboard() {
           color: "#ec4899",
         },
         {
+          title: "School Closure",
+          subtitle: "Hours & Pickups",
+          route: "/admin-dashboard/school-closure",
+          icon: "time",
+          color: "#dc2626",
+          featureId: "admin_school_closure",
+        },
+        {
+          title: "Student ID Cards",
+          subtitle: "Generate PDF ID",
+          route: "/admin-dashboard/student-id-cards",
+          icon: "card",
+          color: "#0284c7",
+        },
+        {
           title: "Student Attendance",
           subtitle: "Daily logs",
           route: "/admin-dashboard/attendance-overview",
@@ -132,6 +147,7 @@ export default function AdminDashboard() {
                 route: "/admin-dashboard/ManageFees",
                 icon: "cash",
                 color: "#f59e0b",
+                featureId: "admin_manage_fees",
               },
               {
                 title: "Other Fees",
@@ -149,6 +165,17 @@ export default function AdminDashboard() {
                 color: "#10b981",
                 featureId: "admin_daily_financials",
               },
+              ...(normalizeCategory(acadConfig.category) === "platinum"
+                ? [
+                    {
+                      title: "Platinum Daily Fees",
+                      subtitle: "Daily collection & attendance",
+                      route: "/admin-dashboard/platinum-daily-fees",
+                      icon: "today",
+                      color: "#10B981",
+                    },
+                  ]
+                : []),
               {
                 title: "Financial Summary",
                 subtitle: "Reports & Analytics",

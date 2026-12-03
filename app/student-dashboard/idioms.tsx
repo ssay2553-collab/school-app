@@ -394,7 +394,7 @@ export default function IdiomsScreen() {
                         <View style={styles.categoryTag}>
                           <Text style={styles.categoryTagText}>{item.category}</Text>
                         </View>
-                        <div style={{ display: 'flex', gap: 6 }} className="flex-row gap-2">
+                        <View style={{ flexDirection: 'row', gap: 6 }}>
                           <TouchableOpacity
                             style={styles.actionIconBtn}
                             onPress={() => handleSpeak(`${item.phrase}. Meaning: ${item.meaning}. Example: ${item.example}`)}
@@ -407,7 +407,7 @@ export default function IdiomsScreen() {
                           >
                             <SVGIcon name={isFav ? "heart" : "heart-outline"} size={18} color={isFav ? "#EF4444" : "#64748B"} />
                           </TouchableOpacity>
-                        </div>
+                        </View>
                       </View>
 
                       <Text style={styles.idiomPhrase}>"{item.phrase}"</Text>

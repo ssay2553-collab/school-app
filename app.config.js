@@ -19,6 +19,24 @@ module.exports = function ({ config }) {
 
   const schoolId = rawId.toLowerCase() === "ibs" ? "IBS" : rawId;
 
+  // Helper functions to sanitize PWA manifest properties (colors and icons)
+  const sanitizeColor = (color, fallback = "#148241") => {
+    if (!color || typeof color !== "string") return fallback;
+    const hexRegex = /^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/;
+    if (hexRegex.test(color.trim())) {
+      return color.trim();
+    }
+    return fallback;
+  };
+
+  const sanitizeLogo = (logo) => {
+    if (!logo || typeof logo !== "string") return "./assets/EduEaz-Logo.png";
+    if (logo.endsWith(".jpg") || logo.endsWith(".jpeg")) {
+      return logo.replace(/\.(jpg|jpeg)$/i, ".png");
+    }
+    return logo;
+  };
+
   const schools = {
     afahjoy: {
       name: "Gilead App",
@@ -169,7 +187,7 @@ module.exports = function ({ config }) {
       emailDomain: "angelspride",
       package: "com.saysmanage.peiapp",
       scheme: "perfect",
-      logo: "./assets/tapm-icon.jpg",
+      logo: "./assets/tapm.png", // Fixed from tapm-icon.jpg to tapm.png for PWA PNG compatibility
       hotline: "0553641188",
       fullName: "The Angel's Pride Montessori",
       motto: "Success is certain",
@@ -527,9 +545,9 @@ module.exports = function ({ config }) {
       address: "New Bortianor",
       email: "",
       primaryColor: "#0A2A4D",
-      secondaryColor: "#FF5A1F",
-      surfaceColor: "#FF5A1Fzx",
-      brandPrimary: "#12508C",
+      secondaryColor: "#12508C",
+      surfaceColor: "#FF5A1F", // Fixed from invalid #FF5A1Fzx to valid #FF5A1F
+      brandPrimary: "#FF5A1F",
       brandSecondary: "#1E4D8C",
       easProjectId: "b92d65b9-e472-4898-a6a7-3baff3698c98",
       firebase: {
@@ -579,11 +597,11 @@ module.exports = function ({ config }) {
         name: selected.fullName,
         shortName: selected.name,
         description: selected.motto,
-        themeColor: selected.primaryColor,
-        backgroundColor: selected.surfaceColor,
+        themeColor: sanitizeColor(selected.primaryColor, "#148241"),
+        backgroundColor: sanitizeColor(selected.surfaceColor, "#FFFFFF"),
         display: "standalone",
         orientation: "any",
-        icon: selected.logo,
+        icon: sanitizeLogo(selected.logo),
         startUrl: "/",
       },
     },

@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import * as Animatable from "react-native-animatable";
 import SVGIcon from "../../components/SVGIcon";
+import { TierProtectedRoute } from "../../components/TierProtectedRoute";
 import { SCHOOL_CONFIG } from "../../constants/Config";
 import { COLORS, SHADOWS } from "../../constants/theme";
 import { useAcademicConfig } from "../../hooks/useAcademicConfig";
@@ -59,7 +60,8 @@ export default function StudentFeeHistory() {
     );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <TierProtectedRoute featureId="parent_fee_history">
+      <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" />
       <LinearGradient colors={[primary, secondary]} style={styles.header}>
         <View style={styles.headerTop}>
@@ -527,6 +529,7 @@ export default function StudentFeeHistory() {
         )}
       </ScrollView>
     </SafeAreaView>
+  </TierProtectedRoute>
   );
 }
 

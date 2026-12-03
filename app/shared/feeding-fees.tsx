@@ -576,6 +576,44 @@ export default function FeedingFees() {
         </>
       )}
 
+      {/* Bulk Action Bar */}
+      {selectedStudentUids.size > 0 && activeTab === "record" && (
+        <View style={styles.bulkActionBar}>
+          <View style={styles.bulkActionHeader}>
+            <Text style={styles.bulkActionTitle}>
+              {selectedStudentUids.size} Selected
+            </Text>
+            <TouchableOpacity onPress={() => setSelectedStudentUids(new Set())}>
+              <Text style={styles.bulkActionCancel}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.bulkActionControls}>
+            <View style={styles.bulkInputContainer}>
+              <Text style={styles.bulkInputSymbol}>₵</Text>
+              <TextInput
+                style={styles.bulkInput}
+                placeholder="Unique Amount"
+                value={bulkBillAmount}
+                onChangeText={setBulkBillAmount}
+                keyboardType="numeric"
+                placeholderTextColor="#94A3B8"
+              />
+            </View>
+            <TouchableOpacity
+              style={[styles.bulkApplyBtn, saving && { opacity: 0.7 }]}
+              onPress={handleBulkBill}
+              disabled={saving}
+            >
+              {saving ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Text style={styles.bulkApplyText}>Apply Bill</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
       {paymentModalStudent && (
         <AdvancePaymentModal
           visible={!!paymentModalStudent}

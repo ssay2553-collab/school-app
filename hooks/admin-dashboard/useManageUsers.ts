@@ -28,6 +28,7 @@ import {
 import { httpsCallable } from "firebase/functions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Platform, Share } from "react-native";
+import { compressAndResizeImage } from "../../utils/imageCompressor";
 import moment from "moment";
 import { SCHOOL_CONFIG } from "../../constants/Config";
 import { db, functions } from "../../firebaseConfig";
@@ -1863,6 +1864,7 @@ export function useManageUsers({
       await updateDoc(userRef, {
         resetPassword: newPass,
         tempPassword: newPass,
+        secretCode: newPass,
         resetPasswordPending: false,
         updatedAt: serverTimestamp(),
       });
@@ -2412,8 +2414,13 @@ export function useManageUsers({
         profileImageValue = await uriToBase64(uri);
       }
 
+      profileImageValue = await compressAndResizeImage(profileImageValue, 300, 300, 0.65);
+
       await updateDoc(doc(db, "users", user.uid), {
         "profile.profileImage": profileImageValue,
+        "profile.photoURL": profileImageValue,
+        photoURL: profileImageValue,
+        profileImage: profileImageValue,
       });
 
       if (isMounted.current) {

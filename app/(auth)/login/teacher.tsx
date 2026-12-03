@@ -27,7 +27,7 @@ import { COLORS, SHADOWS } from "../../../constants/theme";
 import { auth, db, functions } from "../../../firebaseConfig";
 import { useToast } from "../../../contexts/ToastContext";
 import { getTeacherClasses } from "../../../lib/classHelpers";
-import { fetchUserDocAndData } from "../../../utils/authUnify";
+import { fetchUserDocAndData, isAdminUser, isTeacherUser, isParentUser } from "../../../utils/authUnify";
 
 export default function TeacherLoginScreen() {
   const router = useRouter();
@@ -145,32 +145,16 @@ export default function TeacherLoginScreen() {
       throw new Error("User record not found. Please ensure your registration was completed successfully.");
     }
 
+    const isAdmin = isAdminUser(userData);
+    const isTeacher = isTeacherUser(userData);
+    const isParent = !isAdmin && !isTeacher && isParentUser(userData);
     const role = (userData?.role || userData?.profile?.role || "").toLowerCase().trim();
-    const adminRole = (userData?.adminRole || userData?.profile?.adminRole || "").toLowerCase().trim();
-    const permissions = userData?.permissions || {};
-
-    // Hybrid logic: Allow if explicitly a teacher, staff, or admin with teaching/academic attributes
-    const isTeacher =
-      role === "teacher" ||
-      role === "staff" ||
-      getTeacherClasses(userData as any).length > 0 ||
-      (userData?.subjects || []).length > 0 ||
-      (userData?.profile?.subjects || []).length > 0 ||
-      !!userData?.classTeacherOf ||
-      !!userData?.profile?.classTeacherOf;
-
-    const isAdmin =
-      role.includes("admin") ||
-      role.includes("super") ||
-      role === "manager" ||
-      adminRole !== "" ||
-      permissions['manage-users'] === 'full' ||
-      permissions['manage-fees'] === 'full';
-
-    const isParent = role === "parent" || !!(userData?.childrenIds?.length || userData?.profile?.childrenIds?.length);
     const isStudent = role === "student";
 
-    if (isTeacher) {
+    if (isAdmin && !isTeacher) {
+      showToast({ message: "Accessing Management Portal...", type: "info" });
+      router.replace("/admin-dashboard");
+    } else if (isTeacher) {
       router.replace("/teacher-dashboard");
     } else if (isAdmin) {
       showToast({ message: "Accessing Management Portal...", type: "info" });

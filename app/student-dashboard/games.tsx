@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import SVGIcon from "../../components/SVGIcon";
 import { COLORS } from "../../constants/theme";
-import { GAME_BG, GameMode } from "../../components/student-dashboard/games/GameConstants";
+import { GAME_BG, GameMode } from "../../components/student-dashboard/games/GameTypes";
 import { QuizGame } from "../../components/student-dashboard/games/QuizGame";
 import { WordHuntGame } from "../../components/student-dashboard/games/WordHuntGame";
 import { ScrambleGame } from "../../components/student-dashboard/games/ScrambleGame";

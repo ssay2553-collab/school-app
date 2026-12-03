@@ -22,12 +22,13 @@ export const SCHOOL_SIGNATURES: Record<string, any> = {
   stone: require("../assets/signatures/josepac.png"),
   jewel: require("../assets/signatures/jewel.png"),
   abijah: require("../assets/signatures/abijah.png"),
-  sincere: require("../assets/signatures/eagles.png"),
-  spring: require("../assets/signatures/eagles.png"),
+  sincere: require("../assets/signatures/sincere.png"),
+  spring: require("../assets/signatures/spring.png"),
   josepac: require("../assets/signatures/josepac.png"),
   advent: require("../assets/signatures/advent.png"),
-  bishop: require("../assets/signatures/bishops.png"),
+  bishop: require("../assets/signatures/bishop.png"),
   gilead: require("../assets/signatures/afahjoy.png"),
+  phec: require("../assets/signatures/phec.png"),
 };
 
 export const getSchoolSignature = (schoolId?: string) => {

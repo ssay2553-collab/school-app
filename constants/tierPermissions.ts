@@ -59,12 +59,26 @@ export const BLOCKED_FEATURES_BY_TIER: Record<SchoolCategory, Set<string>> = {
     "admin_daily_financials",
     "admin_other_charges",
     "admin_financial_summary",
+    "admin_manage_fees",
+    "admin_student_fee_history",
+    "admin_fee_reports",
+    "admin_payroll",
+    "admin_timetable",
+    "admin_news",
+    "admin_staff_chat",
+    "admin_groups",
+    "admin_school_closure",
 
     // Teacher features blocked in Platinum
     "teacher_behavioral_remarks",
+    "teacher_daily_financials",
+    "teacher_pickup_verification",
+    "teacher_staff_chat",
+    "teacher_broadcasts",
 
     // Parent features blocked in Platinum
     "parent_behavioral_remarks",
+    "parent_fee_history",
   ]),
 };
 

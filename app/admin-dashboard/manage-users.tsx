@@ -383,6 +383,22 @@ export default function ManageUsers() {
                     <Text style={styles.graduateBtnText}>Bulk Register</Text>
                   </TouchableOpacity>
 
+                  <TouchableOpacity
+                    style={[
+                      styles.graduateBtn,
+                      {
+                        backgroundColor: "#0284C7",
+                        flexDirection: "row",
+                        gap: 8,
+                        paddingHorizontal: 16,
+                      },
+                    ]}
+                    onPress={() => router.push("/admin-dashboard/student-id-cards")}
+                  >
+                    <SVGIcon name="card" size={18} color="#fff" />
+                    <Text style={styles.graduateBtnText}>ID Cards</Text>
+                  </TouchableOpacity>
+
                   <View style={[styles.pickerContainer, { width: 220, flexDirection: 'row', alignItems: 'center', backgroundColor: selectedClassId !== 'all' ? '#EEF2FF' : '#F8FAFC', borderColor: selectedClassId !== 'all' ? '#C7D2FE' : '#E2E8F0' }]}>
                     <SVGIcon name="filter-outline" size={16} color={selectedClassId !== 'all' ? COLORS.primary : "#64748B"} style={{ marginRight: 6, marginTop: 10 }} />
                     <View style={{ flex: 1, justifyContent: 'center' }}>

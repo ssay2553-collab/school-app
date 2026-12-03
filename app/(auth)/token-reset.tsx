@@ -73,8 +73,8 @@ export default function TokenResetScreen() {
         newPassword: newPassword,
       });
 
-      showToast({ message: "Password updated successfully!", type: "success" });
-      router.replace("/(auth)/login/teacher"); // Default to teacher, user can navigate back
+      showToast({ message: "Password updated successfully! Please log in.", type: "success" });
+      router.replace("/(auth)/login/student");
     } catch (error: any) {
       console.error("Token reset error:", error);
       showToast({ message: error.message || "Failed to reset password.", type: "error" });

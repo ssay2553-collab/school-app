@@ -35,7 +35,7 @@ export function RoboticsHeader({
           <Text style={styles.title}>EduEaz Robotics Lab 🤖</Text>
           <Text style={styles.subtitle}>Learn, Build, Code & Create (100% Offline)</Text>
         </View>
-        <div style={{ display: 'flex', flexDirection: 'row', gap: 6 }}>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
           <TouchableOpacity style={styles.tutorialBtn} onPress={onOpenTutorial} activeOpacity={0.7}>
             <SVGIcon name="help-circle" size={18} color="#fff" />
             <Text style={styles.tutorialText}>Guide</Text>
@@ -48,7 +48,7 @@ export function RoboticsHeader({
             />
             <Text style={styles.syncText}>{syncStatus === 'synced' ? 'Synced' : 'Saved'}</Text>
           </View>
-        </div>
+        </View>
       </View>
 
       <View style={styles.statsBar}>

@@ -122,6 +122,13 @@ export default function UniformCharges() {
     return students.filter(s => s && s.fullName && s.fullName.toLowerCase().includes(lower));
   }, [students, searchQuery]);
 
+  const totalOutstanding = useMemo(() => {
+    if (!students) return 0;
+    return students.reduce((sum, s) => sum + (s.uniformBalance || 0), 0);
+  }, [students]);
+
+  const totalBilled = (stats.totalCollected || 0) + totalOutstanding;
+
   const renderItem = useCallback(({ item }: { item: any }) => {
     if (activeFilter) {
       return (
@@ -279,16 +286,46 @@ export default function UniformCharges() {
         </View>
       </View>
 
-      <View style={sharedStyles.statsDashboard}>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <View style={[sharedStyles.statBox, { backgroundColor: VIBE.primary, flex: 1.5, width: 'auto' }]}>
-            <Text style={sharedStyles.statLabel}>Term Total</Text>
-            <Text style={sharedStyles.statValue}>₵{stats.totalCollected.toLocaleString()}</Text>
-          </View>
-          <View style={[sharedStyles.statBox, { backgroundColor: VIBE.info, flex: 1, width: 'auto' }]}>
-            <Text style={sharedStyles.statLabel}>Trans.</Text>
-            <Text style={sharedStyles.statValue}>{stats.count}</Text>
-          </View>
+      <View style={[sharedStyles.statsDashboard, { paddingHorizontal: 20, paddingTop: 10 }]}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <LinearGradient
+            colors={[VIBE.primary, VIBE.secondary]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[sharedStyles.statBox, { flex: 1, minWidth: 105, height: 95, padding: 14, borderRadius: 20 }]}
+          >
+            <Text style={sharedStyles.statLabel}>TOTAL BILLED</Text>
+            <Text style={[sharedStyles.statValue, { fontSize: 17 }]} numberOfLines={1} adjustsFontSizeToFit>
+              ₵{totalBilled.toLocaleString()}
+            </Text>
+            <SVGIcon name="receipt" size={22} color="rgba(255,255,255,0.3)" style={{ position: "absolute", bottom: 12, right: 12 }} />
+          </LinearGradient>
+
+          <LinearGradient
+            colors={["#10B981", "#059669"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[sharedStyles.statBox, { flex: 1, minWidth: 105, height: 95, padding: 14, borderRadius: 20 }]}
+          >
+            <Text style={sharedStyles.statLabel}>COLLECTED</Text>
+            <Text style={[sharedStyles.statValue, { fontSize: 17 }]} numberOfLines={1} adjustsFontSizeToFit>
+              ₵{(stats.totalCollected || 0).toLocaleString()}
+            </Text>
+            <SVGIcon name="cash" size={22} color="rgba(255,255,255,0.3)" style={{ position: "absolute", bottom: 12, right: 12 }} />
+          </LinearGradient>
+
+          <LinearGradient
+            colors={totalOutstanding > 0 ? ["#F59E0B", "#D97706"] : ["#10B981", "#059669"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[sharedStyles.statBox, { flex: 1, minWidth: 105, height: 95, padding: 14, borderRadius: 20 }]}
+          >
+            <Text style={sharedStyles.statLabel}>OUTSTANDING</Text>
+            <Text style={[sharedStyles.statValue, { fontSize: 17 }]} numberOfLines={1} adjustsFontSizeToFit>
+              ₵{totalOutstanding.toLocaleString()}
+            </Text>
+            <SVGIcon name={totalOutstanding > 0 ? "alert-circle" : "checkmark-circle"} size={22} color="rgba(255,255,255,0.3)" style={{ position: "absolute", bottom: 12, right: 12 }} />
+          </LinearGradient>
         </View>
       </View>
 

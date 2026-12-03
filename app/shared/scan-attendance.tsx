@@ -729,7 +729,36 @@ export default function SharedScanAttendanceScreen() {
           }
         }
 
-        const bestDiff = Math.min(totalDiffStandard, totalDiffMirrored);
+        // 90 Deg Clockwise Orientation (handling iOS Safari WebRTC camera rotation)
+        let totalDiff90CW = 0;
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const index1 = y * size + x;
+            const index2 = (size - 1 - x) * size + y;
+            const norm1 = grays1[index1] - mean1;
+            const norm2 = grays2[index2] - mean2;
+            totalDiff90CW += Math.abs(norm1 - norm2);
+          }
+        }
+
+        // 90 Deg Counter-Clockwise Orientation
+        let totalDiff90CCW = 0;
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const index1 = y * size + x;
+            const index2 = x * size + (size - 1 - y);
+            const norm1 = grays1[index1] - mean1;
+            const norm2 = grays2[index2] - mean2;
+            totalDiff90CCW += Math.abs(norm1 - norm2);
+          }
+        }
+
+        const bestDiff = Math.min(
+          totalDiffStandard,
+          totalDiffMirrored,
+          totalDiff90CW,
+          totalDiff90CCW,
+        );
         const avgDiff = bestDiff / pixelCount;
 
         const similarityRatio = Math.max(0, 1 - avgDiff / 120);

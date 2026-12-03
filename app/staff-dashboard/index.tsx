@@ -30,12 +30,15 @@ import { AdminEventStats } from "../../components/admin-dashboard/AdminEventStat
 import DashboardHeader from "../../components/DashboardHeader";
 import StationaryBackground from "../../components/StationaryBackground";
 import { useUpcomingEvents } from "../../hooks/useUpcomingEvents";
+import { useAcademicConfig } from "../../hooks/useAcademicConfig";
+import { isFeatureEnabled } from "../../constants/tierPermissions";
 
 const { width } = Dimensions.get("window");
 
 export default function StaffDashboard() {
   const { showToast } = useToast();
   const { appUser } = useAuth();
+  const acadConfig = useAcademicConfig();
   const router = useRouter();
   const { upcomingEvents, loading: eventsLoading } = useUpcomingEvents(2);
 
@@ -71,7 +74,7 @@ export default function StaffDashboard() {
     appUser?.permissions?.["record-extra-classes"] === "full" ||
     appUser?.permissions?.["record-extra-classes"] === "edit";
 
-  const sections = [
+  const rawSections = [
     {
       title: "STAFF UTILITIES 🛠️",
       color: "#4ECDC4",
@@ -91,12 +94,21 @@ export default function StaffDashboard() {
                 route: "/shared/daily-financials",
                 icon: "receipt",
                 color: "#10b981",
+                featureId: "teacher_daily_financials",
               },
             ]
           : []),
       ],
     },
   ];
+
+  const sections = rawSections.map((section) => ({
+    ...section,
+    items: section.items.filter(
+      (item: any) =>
+        !item.featureId || isFeatureEnabled(acadConfig.category, item.featureId),
+    ),
+  }));
 
   const getColumns = () => {
     if (width >= 1200) return 5;

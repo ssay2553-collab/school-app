@@ -26,7 +26,7 @@ import { auth } from "../../../firebaseConfig";
 import Constants from "expo-constants";
 import { LinearGradient } from "expo-linear-gradient";
 import { useToast } from "../../../contexts/ToastContext";
-import { fetchUserDocAndData, getParentFinalEmail } from "../../../utils/authUnify";
+import { fetchUserDocAndData, getParentFinalEmail, isAdminUser, isTeacherUser, isParentUser } from "../../../utils/authUnify";
 
 export default function ParentLoginScreen() {
   const router = useRouter();
@@ -79,23 +79,10 @@ export default function ParentLoginScreen() {
         throw new Error("User record not found. Please ensure your registration was completed.");
       }
 
+      const isAdmin = isAdminUser(userData);
+      const isParent = isParentUser(userData);
+      const isTeacher = !isAdmin && isTeacherUser(userData);
       const role = (userData?.role || userData?.profile?.role || "").toLowerCase().trim();
-      const adminRole = (userData?.adminRole || userData?.profile?.adminRole || "").toLowerCase().trim();
-      const permissions = userData?.permissions || {};
-
-      const isParent = role === "parent" || !!(userData?.childrenIds?.length || userData?.profile?.childrenIds?.length);
-      const isAdmin =
-        role.includes("admin") ||
-        role.includes("super") ||
-        role === "manager" ||
-        adminRole !== "" ||
-        permissions['manage-users'] === 'full';
-
-      const isTeacher =
-        role === "teacher" ||
-        role === "staff" ||
-        !!(userData?.classes?.length || userData?.subjects?.length || userData?.classTeacherOf || userData?.profile?.classes?.length || userData?.profile?.subjects?.length || userData?.profile?.classTeacherOf);
-
       const isStudent = role === "student";
 
       if (isParent) {

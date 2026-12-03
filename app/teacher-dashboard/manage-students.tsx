@@ -38,6 +38,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { db } from "../../firebaseConfig";
 import { getTeacherClasses, sortClasses } from "../../lib/classHelpers";
+import { compressAndResizeImage } from "../../utils/imageCompressor";
 import { copyToClipboard } from "../../utils/copyToClipboard";
 import { BulkStudentRegisterModal } from "../../components/shared/BulkStudentRegisterModal";
 import { initializeApp, deleteApp } from "firebase/app";
@@ -412,7 +413,7 @@ export default function TeacherManageStudentsScreen() {
     }
   };
 
-  // Filter students by search query (matches name, parent name, phone, or parent link code)
+  // Filter students by search query (matches name, parent name, phone, email, or parent link code)
   const filteredStudents = useMemo(() => {
     if (!searchQuery.trim()) return students;
     const q = searchQuery.toLowerCase().trim();
@@ -420,6 +421,7 @@ export default function TeacherManageStudentsScreen() {
       const name = `${s.profile.firstName} ${s.profile.lastName}`.toLowerCase();
       const parent = (s.profile.parentName || "").toLowerCase();
       const parentPhone = (s.profile.parentPhone || "").toLowerCase();
+      const emailStr = (s.profile.email || s.email || "").toLowerCase();
       const linkCode = (
         s.parentLinkCode ||
         s.signupCode ||
@@ -430,6 +432,7 @@ export default function TeacherManageStudentsScreen() {
         name.includes(q) ||
         parent.includes(q) ||
         parentPhone.includes(q) ||
+        emailStr.includes(q) ||
         linkCode.includes(q)
       );
     });
@@ -444,6 +447,7 @@ export default function TeacherManageStudentsScreen() {
   const handleUpdateStudentProfile = async (data: {
     firstName: string;
     lastName: string;
+    email?: string;
     parentName: string;
     parentPhone: string;
     parent2Name?: string;
@@ -456,9 +460,12 @@ export default function TeacherManageStudentsScreen() {
 
     try {
       const studentRef = doc(db, "users", selectedStudent.uid);
+      const cleanEmail = (data.email || "").toLowerCase().trim();
       const updates: Record<string, any> = {
         "profile.firstName": data.firstName,
         "profile.lastName": data.lastName,
+        "profile.email": cleanEmail,
+        email: cleanEmail,
         "profile.parentName": data.parentName,
         "profile.parentPhone": data.parentPhone,
         "profile.parent2Name": data.parent2Name || "",
@@ -489,10 +496,11 @@ export default function TeacherManageStudentsScreen() {
       }
 
       if (data.profileImage) {
-        updates["profile.profileImage"] = data.profileImage;
-        updates["profile.photoURL"] = data.profileImage;
-        updates["photoURL"] = data.profileImage;
-        updates["profileImage"] = data.profileImage;
+        const compressedImage = await compressAndResizeImage(data.profileImage, 300, 300, 0.65);
+        updates["profile.profileImage"] = compressedImage;
+        updates["profile.photoURL"] = compressedImage;
+        updates["photoURL"] = compressedImage;
+        updates["profileImage"] = compressedImage;
       }
 
       await updateDoc(studentRef, updates);
@@ -506,10 +514,12 @@ export default function TeacherManageStudentsScreen() {
           if (s.uid === selectedStudent.uid) {
             return {
               ...s,
+              email: cleanEmail,
               profile: {
                 ...s.profile,
                 firstName: data.firstName,
                 lastName: data.lastName,
+                email: cleanEmail,
                 parentName: data.parentName,
                 parentPhone: data.parentPhone,
                 parent2Name: data.parent2Name,
@@ -661,6 +671,7 @@ export default function TeacherManageStudentsScreen() {
               item.parentLinkCode ||
               item.signupCode ||
               item.profile?.parentLinkCode;
+            const studentEmail = item.profile.email || item.email;
             const rawDob = item.profile.dob || item.dateOfBirth;
             let dobFormatted = "";
             if (rawDob) {
@@ -695,6 +706,13 @@ export default function TeacherManageStudentsScreen() {
 
                   <View style={styles.cardMainInfo}>
                     <Text style={styles.studentName}>{fullName || "Unnamed Student"}</Text>
+
+                    {studentEmail ? (
+                      <Text style={styles.infoRow}>
+                        <SVGIcon name="mail" size={12} color={COLORS.primary} /> Email:{" "}
+                        {studentEmail}
+                      </Text>
+                    ) : null}
 
                     {dobFormatted ? (
                       <Text style={styles.infoRow}>

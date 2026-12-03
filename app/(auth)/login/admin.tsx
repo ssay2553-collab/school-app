@@ -22,7 +22,7 @@ import { SHADOWS } from "../../../constants/theme";
 import { auth } from "../../../firebaseConfig";
 import { StatusBar } from "expo-status-bar";
 import { useToast } from "../../../contexts/ToastContext";
-import { fetchUserDocAndData } from "../../../utils/authUnify";
+import { fetchUserDocAndData, isAdminUser, isTeacherUser, isParentUser } from "../../../utils/authUnify";
 
 const { height } = Dimensions.get("window");
 
@@ -70,33 +70,11 @@ export default function AdminLogin() {
         adminRole: userData?.adminRole || userData?.profile?.adminRole
       });
 
-      // Normalize role and adminRole from multiple possible locations
+      // Robust check for administrative privileges using centralized helper
+      const isAdmin = isAdminUser(userData);
+      const isTeacher = !isAdmin && isTeacherUser(userData);
+      const isParent = !isAdmin && isParentUser(userData);
       const role = (userData?.role || userData?.profile?.role || "").toLowerCase().trim();
-      const adminRole = (userData?.adminRole || userData?.profile?.adminRole || "").toLowerCase().trim();
-      const permissions = userData?.permissions || {};
-
-      // Robust check for administrative privileges
-      const isAdmin =
-        role.includes("admin") ||
-        role.includes("super") ||
-        role === "manager" ||
-        adminRole !== "" ||
-        role === "staff" ||
-        permissions['manage-users'] === 'full' ||
-        permissions['manage-fees'] === 'full';
-
-      const isTeacher =
-        role === "teacher" ||
-        role === "staff" ||
-        !!(
-          userData?.classes?.length ||
-          userData?.subjects?.length ||
-          userData?.classTeacherOf ||
-          userData?.profile?.classes?.length ||
-          userData?.profile?.subjects?.length ||
-          userData?.profile?.classTeacherOf
-        );
-      const isParent = role === "parent" || !!(userData?.childrenIds?.length || userData?.profile?.childrenIds?.length);
       const isStudent = role === "student";
 
       if (isAdmin) {

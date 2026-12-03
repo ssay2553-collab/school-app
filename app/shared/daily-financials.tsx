@@ -43,6 +43,10 @@ const VIBE = {
   muted: "#64748B",
   border: "#E2E8F0",
   cardBg: "#FFFFFF",
+  successLight: "#ECFDF5",
+  infoLight: "#F0F9FF",
+  purpleLight: "#F5F3FF",
+  primaryLight: "#EEF2FF",
 };
 
 type CategoryStats = {
@@ -532,7 +536,7 @@ export default function DailyFinancials() {
                 <View
                   style={[
                     styles.summaryCard,
-                    { backgroundColor: VIBE.success + "08" },
+                    { backgroundColor: VIBE.successLight },
                   ]}
                 >
                   <Text style={[styles.summaryValue, { color: VIBE.success }]}>
@@ -543,7 +547,7 @@ export default function DailyFinancials() {
                 <View
                   style={[
                     styles.summaryCard,
-                    { backgroundColor: VIBE.info + "08" },
+                    { backgroundColor: VIBE.infoLight },
                   ]}
                 >
                   <Text style={[styles.summaryValue, { color: VIBE.info }]}>
@@ -554,7 +558,7 @@ export default function DailyFinancials() {
                 <View
                   style={[
                     styles.summaryCard,
-                    { backgroundColor: VIBE.purple + "08" },
+                    { backgroundColor: VIBE.purpleLight },
                   ]}
                 >
                   <Text style={[styles.summaryValue, { color: VIBE.purple }]}>
@@ -568,7 +572,7 @@ export default function DailyFinancials() {
                 style={[
                   styles.summaryCardFull,
                   {
-                    backgroundColor: VIBE.primary + "08",
+                    backgroundColor: VIBE.primaryLight,
                   },
                 ]}
               >

@@ -193,27 +193,60 @@ export interface SubjectAnalysis {
 /**
  * Subject-specific remediation advice generator for parents and teachers.
  */
-export const getSubjectRemediationAdvice = (subjectName: string): string => {
+export const getSubjectRemediationAdvice = (
+  subjectName: string,
+  score?: number,
+  grade?: string,
+  scoreChange?: number,
+  previousScore?: number
+): string => {
   const s = (subjectName || "").toLowerCase();
+  const currentScore = score !== undefined ? Math.round(score) : undefined;
+  const gradeStr = grade ? grade.toUpperCase() : "";
+
+  // Specific domain practice strategy
+  let domainStrategy = "Dedicated daily revision, extra practice exercises, and focused consultation with the subject teacher.";
   if (s.includes("math") || s.includes("arithmetic") || s.includes("algebra") || s.includes("geometry") || s.includes("quant")) {
-    return "Requires daily 20-minute timed problem drills, focused practice on word problems, basic formulas, and multiplication tables.";
+    domainStrategy = "25-minute daily timed problem drills, step-by-step formula breakdown, basic multiplication/arithmetic tables practice, and structured word problem solving.";
+  } else if (s.includes("sci") || s.includes("physic") || s.includes("chem") || s.includes("bio") || s.includes("nature") || s.includes("environ")) {
+    domainStrategy = "Daily experiment and class note review, practicing scientific diagram drawing and labeling, creating terminology flashcards, and completing weekly past questions.";
+  } else if (s.includes("eng") || s.includes("read") || s.includes("lang") || s.includes("lit") || s.includes("french") || s.includes("twi") || s.includes("ghanaian") || s.includes("verbal")) {
+    domainStrategy = "30-minute daily reading routine, maintaining a dedicated vocabulary and spelling notebook, weekly essay outline exercises, and structured reading comprehension practice.";
+  } else if (s.includes("social") || s.includes("history") || s.includes("geography") || s.includes("civic") || s.includes("rme") || s.includes("relig") || s.includes("citizenship")) {
+    domainStrategy = "Creating visual concept mind-maps for topic summaries, memorizing key facts and historical events, and practicing answering structured essay and short-answer questions under timed conditions.";
+  } else if (s.includes("ict") || s.includes("comp") || s.includes("cod") || s.includes("tech") || s.includes("robot")) {
+    domainStrategy = "Hands-on computer/device practical exercises combined with key terminology revision, hardware/software workflow practice, and past practical test drills.";
+  } else if (s.includes("creative") || s.includes("art") || s.includes("draw") || s.includes("music") || s.includes("bdt")) {
+    domainStrategy = "Hands-on project work, regular sketch drawing and design drills, assignment completion under guidance, and practical teacher feedback sessions.";
   }
-  if (s.includes("sci") || s.includes("physic") || s.includes("chem") || s.includes("bio") || s.includes("nature") || s.includes("environ")) {
-    return "Encourage diagram drawing, reviewing daily experiment/class notes, and using visual concept summaries.";
+
+  // Record specific severity diagnosis
+  let diagnosis = "";
+  if (currentScore !== undefined) {
+    if (currentScore < 35 || ["F9", "F"].includes(gradeStr)) {
+      diagnosis = `Critical score gap (${currentScore}%${gradeStr ? ` [Grade ${gradeStr}]` : ""}). Fundamental concepts require intensive re-teaching and daily basic drills.`;
+    } else if (currentScore < 50 || ["E8", "D7", "E"].includes(gradeStr)) {
+      diagnosis = `Borderline pass (${currentScore}%${gradeStr ? ` [Grade ${gradeStr}]` : ""}). Understanding of core concepts is fragile; student needs targeted practice to build speed and accuracy.`;
+    } else {
+      diagnosis = `Current score: ${currentScore}%${gradeStr ? ` [Grade ${gradeStr}]` : ""}. Needs targeted reinforcement to achieve mastery.`;
+    }
   }
-  if (s.includes("eng") || s.includes("read") || s.includes("lang") || s.includes("lit") || s.includes("french") || s.includes("twi") || s.includes("ghanaian") || s.includes("verbal")) {
-    return "Daily reading for 30 minutes, keeping a vocabulary/spelling notebook, and writing short weekly summary paragraphs.";
+
+  // Trend / drop context
+  let trendContext = "";
+  if (scoreChange !== undefined && scoreChange <= -5 && previousScore !== undefined) {
+    trendContext = ` Performance dropped by ${Math.abs(scoreChange)}% (from ${previousScore}%). Immediate review of recently taught topics is essential.`;
   }
-  if (s.includes("social") || s.includes("history") || s.includes("geography") || s.includes("civic") || s.includes("rme") || s.includes("relig") || s.includes("citizenship")) {
-    return "Review class topic summaries regularly and practice answering structured essay and past exam questions.";
+
+  // Build structured advice
+  const parts: string[] = [];
+  if (diagnosis) {
+    parts.push(`Record Insight: ${diagnosis}${trendContext}`);
   }
-  if (s.includes("ict") || s.includes("comp") || s.includes("cod") || s.includes("tech") || s.includes("robot")) {
-    return "Combine practical computer/device drills with key terminology revision and practical exercises.";
-  }
-  if (s.includes("creative") || s.includes("art") || s.includes("draw") || s.includes("music") || s.includes("bdt")) {
-    return "Encourage project practice, sketch drawing, and hands-on assignment completion.";
-  }
-  return "Dedicated daily revision, extra practice exercises, and focused consultation with the subject teacher.";
+  parts.push(`Targeted Focus: ${domainStrategy}`);
+  parts.push(`Actionable Step: Set up a structured 5-day study plan for ${subjectName}, review mistakes from past scripts, and engage the subject teacher for tailored remedial worksheets.`);
+
+  return parts.join("\n");
 };
 
 /**
@@ -286,7 +319,13 @@ export const analyzeSubjectPerformance = (
       trend,
       grade: c.grade || (c.score < 40 ? "F9" : c.score < 50 ? "E8" : "D7"),
       previousGrade,
-      recommendation: getSubjectRemediationAdvice(c.name),
+      recommendation: getSubjectRemediationAdvice(
+        c.name,
+        c.score,
+        c.grade,
+        scoreChange,
+        previousScore
+      ),
     };
   });
 
@@ -312,10 +351,7 @@ export const analyzeSubjectPerformance = (
     return s.score < 50 || isFailingGrade;
   }).sort((a, b) => a.score - b.score);
 
-  let weakSubjects = weakList;
-  if (weakSubjects.length === 0 && averageScore < 60 && analyzedList.length > 2) {
-    weakSubjects = [...analyzedList].sort((a, b) => a.score - b.score).slice(0, 2);
-  }
+  const weakSubjects = weakList;
 
   // Strong subjects: currentScore >= 70 or high grade
   const strongSubjects = analyzedList.filter((s) => {

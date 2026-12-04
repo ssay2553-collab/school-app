@@ -406,23 +406,56 @@ export const useAcademicRecordDetails = (
         const yearSlug = academicYearState.replace(/\//g, "-");
         const termSlug = termState.replace(/\s+/g, "");
         const behDocId = `behavioral_${effectiveClassId}_${yearSlug}_${termSlug}`;
-        const behSnap = await getDoc(doc(db, "behavioralRecords", behDocId));
+        let behSnap = await getDoc(doc(db, "behavioralRecords", behDocId));
 
+        if (!behSnap.exists() && classIdState && classIdState !== effectiveClassId) {
+          const behDocId2 = `behavioral_${classIdState}_${yearSlug}_${termSlug}`;
+          behSnap = await getDoc(doc(db, "behavioralRecords", behDocId2));
+        }
+
+        let studentBeh: any = null;
         if (behSnap.exists()) {
           const behData = behSnap.data();
-          const studentBeh = (behData.students || []).find(
+          studentBeh = (behData.students || []).find(
             (s: any) => s.studentId === studentId,
           );
-          if (studentBeh && isMounted.current) {
-            setConduct(studentBeh.conduct || "Excellent");
-            setAttitude(studentBeh.attitude || "Positive");
-            setInterest(studentBeh.interest || "N/A");
-            setTeacherRemarks(studentBeh.teacherRemarks || "");
-            setPromotedTo(studentBeh.promotedTo || "");
-            if (studentBeh.assessments)
-              setPreschoolAssessments(studentBeh.assessments);
-            if (studentBeh.physicalDev) setPhysicalDev(studentBeh.physicalDev);
+        }
+
+        // Deep Fallback: Query behavioralRecords by studentIds array if docId miss
+        if (!studentBeh) {
+          try {
+            const qBehFallback = query(
+              collection(db, "behavioralRecords"),
+              where("studentIds", "array-contains", studentId),
+              where("academicYear", "==", academicYearState),
+              where("term", "==", termState),
+            );
+            const fallbackSnap = await getDocsFromServer(qBehFallback);
+            if (!fallbackSnap.empty) {
+              for (const d of fallbackSnap.docs) {
+                const sItem = (d.data().students || []).find(
+                  (s: any) => s.studentId === studentId,
+                );
+                if (sItem) {
+                  studentBeh = sItem;
+                  break;
+                }
+              }
+            }
+          } catch (err) {
+            console.error("Fallback behavioral query error:", err);
           }
+        }
+
+        if (studentBeh && isMounted.current) {
+          if (studentBeh.conduct) setConduct(studentBeh.conduct);
+          if (studentBeh.attitude) setAttitude(studentBeh.attitude);
+          if (studentBeh.interest) setInterest(studentBeh.interest);
+          if (studentBeh.teacherRemarks) setTeacherRemarks(studentBeh.teacherRemarks);
+          if (studentBeh.promotedTo) setPromotedTo(studentBeh.promotedTo);
+          if (studentBeh.attendance) setAttendance(studentBeh.attendance);
+          if (studentBeh.assessments) setPreschoolAssessments(studentBeh.assessments);
+          if (studentBeh.physicalDev) setPhysicalDev(studentBeh.physicalDev);
         }
 
         // Attendance

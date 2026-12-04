@@ -21,6 +21,7 @@ import SVGIcon from "../../components/SVGIcon";
 import { getSchoolLogo } from "../../constants/Logos";
 import { useToast } from "../../contexts/ToastContext";
 import Constants from 'expo-constants';
+import { isParentUser, isTeacherUser, isAdminUser } from "../../utils/authUnify";
 
 export default function ParentDashboardLayout() {
   const router = useRouter();
@@ -34,7 +35,7 @@ export default function ParentDashboardLayout() {
   const secondary = config.secondaryColor;
 
   useEffect(() => {
-    if (!loading && appUser && appUser.role !== "parent" && appUser.role !== "admin") {
+    if (!loading && appUser && !isParentUser(appUser)) {
       showToast({
         message: "You are not authorized to access the Parent Portal.",
         type: "error",
@@ -93,9 +94,12 @@ export default function ParentDashboardLayout() {
     );
   }
 
-  if (appUser.role !== "parent" && appUser.role !== "admin") {
+  if (!isParentUser(appUser)) {
     return null;
   }
+
+  const canSwitchToAdmin = isAdminUser(appUser);
+  const canSwitchToTeacher = !canSwitchToAdmin && isTeacherUser(appUser);
 
   return (
     <View style={styles.container}>
@@ -111,6 +115,18 @@ export default function ParentDashboardLayout() {
             </View>
             
             <View style={styles.headerActions}>
+               {canSwitchToAdmin && (
+                 <TouchableOpacity onPress={() => router.replace("/admin-dashboard")} style={styles.actionBtn}>
+                   <SVGIcon name="shield-checkmark" size={18} color="#fff" />
+                   <Text style={styles.btnText}>ADMIN VIEW</Text>
+                 </TouchableOpacity>
+               )}
+               {canSwitchToTeacher && (
+                 <TouchableOpacity onPress={() => router.replace("/teacher-dashboard")} style={styles.actionBtn}>
+                   <SVGIcon name="people" size={18} color="#fff" />
+                   <Text style={styles.btnText}>TEACHER VIEW</Text>
+                 </TouchableOpacity>
+               )}
                {Platform.OS === 'web' && (
                  <>
                    <TouchableOpacity onPress={handleBack} style={styles.actionBtn}>

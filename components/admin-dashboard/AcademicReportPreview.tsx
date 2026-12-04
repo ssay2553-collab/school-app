@@ -53,6 +53,9 @@ interface AcademicReportPreviewProps {
   hideDownload?: boolean;
   studentPhoto?: string | null;
   previousSubjectsData?: any[];
+  isParentView?: boolean;
+  onChatTeacher?: () => void;
+  onViewTopics?: () => void;
 }
 
 export const AcademicReportPreview: React.FC<AcademicReportPreviewProps> = (props) => {

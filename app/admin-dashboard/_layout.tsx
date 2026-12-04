@@ -18,7 +18,7 @@ import { SCHOOL_CONFIG } from "../../constants/Config";
 import { COLORS, SHADOWS } from "../../constants/theme";
 import { useAuth } from "../../contexts/AuthContext";
 import { auth } from "../../firebaseConfig";
-import { isAdminUser } from "../../utils/authUnify";
+import { isAdminUser, isTeacherUser, isParentUser } from "../../utils/authUnify";
 
 export default function DashboardLayout() {
   const { appUser, loading } = useAuth();
@@ -131,10 +131,24 @@ export default function DashboardLayout() {
           </View>
 
           <View style={styles.headerActions}>
-            {appUser.role === "admin" && (appUser.classes?.length || 0) > 0 && (
+            {(isTeacherUser(appUser) || isAdminUser(appUser)) && (
               <TouchableOpacity onPress={switchToTeacher} style={styles.actionBtn}>
                 <SVGIcon name="people" size={18} color="#fff" />
                 <Text style={styles.btnText}>TEACHER VIEW</Text>
+              </TouchableOpacity>
+            )}
+
+            {isParentUser(appUser) && (
+              <TouchableOpacity
+                onPress={() => {
+                  if (isNavigating.current) return;
+                  isNavigating.current = true;
+                  router.replace("/parent-dashboard");
+                }}
+                style={styles.actionBtn}
+              >
+                <SVGIcon name="home" size={18} color="#fff" />
+                <Text style={styles.btnText}>PARENT VIEW</Text>
               </TouchableOpacity>
             )}
 

@@ -24,7 +24,6 @@ import {
     View,
 } from "react-native";
 import { AcademicReportPreview } from "../../components/admin-dashboard/AcademicReportPreview";
-import { SubjectDiagnosticsCard } from "../../components/admin-dashboard/reports/SubjectDiagnosticsCard";
 import SVGIcon from "../../components/SVGIcon";
 import { TierProtectedRoute } from "../../components/TierProtectedRoute";
 import { SCHOOL_CONFIG } from "../../constants/Config";
@@ -499,22 +498,14 @@ export default function StudentAcademicReport() {
                 isReportApproved={isReportApproved}
                 hideDownload={true}
                 studentPhoto={studentPhoto}
+                isParentView={true}
+                onChatTeacher={() => {
+                  router.push("/parent-dashboard/chat-with-teacher");
+                }}
+                onViewTopics={() => {
+                  router.push("/parent-dashboard/weekly-topics");
+                }}
               />
-
-              <View style={{ paddingHorizontal: 15, marginTop: 10 }}>
-                <SubjectDiagnosticsCard
-                  subjectsData={subjectsData}
-                  previousSubjectsData={previousSubjectsData}
-                  primary={primary}
-                  isParentView={true}
-                  onChatTeacher={() => {
-                    router.push("/parent-dashboard/chat-with-teacher");
-                  }}
-                  onViewTopics={() => {
-                    router.push("/parent-dashboard/weekly-topics");
-                  }}
-                />
-              </View>
             </View>
           )}
       </ScrollView>

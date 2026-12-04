@@ -18,6 +18,8 @@ import { getTeacherClasses, isClassTeacher, sortClasses } from '../../lib/classH
 import { AppUser } from '../../types/users';
 import moment from 'moment';
 import { sendNotification } from '../../src/services/notificationService';
+import { SCHOOL_CONFIG } from '../../constants/Config';
+import { normalizeCategory } from '../../constants/tierPermissions';
 
 export const useDailyAttendance = (initialClassId: string | null, initialDate: string) => {
   const { appUser } = useAuth();
@@ -223,15 +225,20 @@ export const useDailyAttendance = (initialClassId: string | null, initialDate: s
 
     const now = new Date();
     // Using getHours() (local time) instead of getUTCHours() to better align with the user's wall clock.
-    // This resolves issues where users in Ghana with slightly misconfigured timezones were seeing time errors
-    // because their UTC time was falling outside the 6AM-10AM window even if their local clock was correct.
+    // This resolves issues where users in Ghana with slightly misconfigured timezones were seeing time errors.
     const currentHour = now.getHours();
     const userRole = (appUser.role || "").toLowerCase();
     const isAdminUser = ["admin", "superadmin", "super admin"].includes(userRole) || !!(appUser as any).adminRole;
 
-    if (!isAdminUser && (currentHour < 6 || currentHour >= 10)) {
+    const isPlatinum = normalizeCategory(SCHOOL_CONFIG.category) === "platinum";
+    const minHour = isPlatinum ? 14 : 6;
+    const maxHour = isPlatinum ? 20 : 10;
+    const openTimeLabel = isPlatinum ? "2:00 PM" : "6:00 AM";
+    const closeTimeLabel = isPlatinum ? "8:00 PM" : "10:00 AM";
+
+    if (!isAdminUser && (currentHour < minHour || currentHour >= maxHour)) {
       showToast({
-        message: `Attendance marking is only allowed between 6:00 AM and 10:00 AM Ghana Time. Current device time: ${moment().format('hh:mm A')}`,
+        message: `Attendance marking is only allowed between ${openTimeLabel} and ${closeTimeLabel} Ghana Time. Current device time: ${moment().format('hh:mm A')}`,
         type: "error"
       });
       return;

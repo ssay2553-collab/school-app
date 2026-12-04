@@ -9,6 +9,7 @@ import { getSchoolLogo } from "../../constants/Logos";
 import { SCHOOL_CONFIG } from "../../constants/Config";
 import SVGIcon from "../../components/SVGIcon";
 import { useAuth } from "../../contexts/AuthContext";
+import { isAdminUser, isTeacherUser } from "../../utils/authUnify";
 
 export default function StaffDashboardLayout() {
   const { appUser, loading } = useAuth();
@@ -20,9 +21,15 @@ export default function StaffDashboardLayout() {
   useEffect(() => {
     if (!loading && !appUser) {
       router.replace("/");
-    } else if (!loading && appUser && appUser.role !== "staff" && appUser.role !== "admin") {
-       // Staff dashboard is specifically for 'staff' role. Admins can view for testing.
-       router.replace("/");
+    } else if (!loading && appUser) {
+      const isStaffOrAdmin =
+        appUser.role === "staff" ||
+        isAdminUser(appUser) ||
+        isTeacherUser(appUser) ||
+        (appUser.assignedRoles || []).map((r: string) => r.toLowerCase()).includes("staff");
+      if (!isStaffOrAdmin) {
+        router.replace("/");
+      }
     }
   }, [appUser, loading]);
 

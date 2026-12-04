@@ -17,6 +17,7 @@ import { SCHOOL_CONFIG } from "../../constants/Config";
 import { COLORS, SHADOWS } from "../../constants/theme";
 import { useAuth } from "../../contexts/AuthContext";
 import { auth } from "../../firebaseConfig";
+import { isTeacherUser, isAdminUser, isParentUser } from "../../utils/authUnify";
 
 export default function TeacherDashboardLayout() {
   const router = useRouter();
@@ -30,8 +31,8 @@ export default function TeacherDashboardLayout() {
   React.useEffect(() => {
     if (!appUser) return;
 
-    const allowedRoles = ["teacher", "admin"];
-    if (!allowedRoles.includes(appUser.role || "")) {
+    const isAuthorized = isTeacherUser(appUser) || isAdminUser(appUser);
+    if (!isAuthorized) {
       const redirectMap: Record<string, string> = {
         admin: "/admin-dashboard",
         teacher: "/teacher-dashboard",
@@ -116,13 +117,27 @@ export default function TeacherDashboardLayout() {
           </View>
 
           <View style={styles.headerActions}>
-            {appUser?.role === "admin" && (
+            {isAdminUser(appUser) && (
               <TouchableOpacity
                 onPress={switchToAdmin}
                 style={styles.actionBtn}
               >
                 <SVGIcon name="shield-checkmark" size={18} color="#fff" />
                 <Text style={styles.btnText}>ADMIN VIEW</Text>
+              </TouchableOpacity>
+            )}
+
+            {isParentUser(appUser) && (
+              <TouchableOpacity
+                onPress={() => {
+                  if (isNavigating.current) return;
+                  isNavigating.current = true;
+                  router.replace("/parent-dashboard");
+                }}
+                style={styles.actionBtn}
+              >
+                <SVGIcon name="home" size={18} color="#fff" />
+                <Text style={styles.btnText}>PARENT VIEW</Text>
               </TouchableOpacity>
             )}
 

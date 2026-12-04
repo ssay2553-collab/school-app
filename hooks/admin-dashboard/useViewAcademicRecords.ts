@@ -382,34 +382,60 @@ export function useViewAcademicRecords() {
     setEditingStudent(student);
 
     // 1. Initial Defaults
-    setConduct("Excellent");
-    setAttitude("Very Positive");
-    setInterest("High");
-    setTeacherRemarks("");
-    setPromotedTo("");
-    setNextTermBegins(acadConfig.nextTermBegins || "");
+    let loadedConduct = "Excellent";
+    let loadedAttitude = "Very Positive";
+    let loadedInterest = "High";
+    let loadedTeacherRemarks = "";
+    let loadedPromotedTo = "";
 
     // 2. Fetch Behavioral Records from Teacher Module (Source of truth for conduct/remarks)
     try {
       const yearSlug = selectedYear.replace(/\//g, "-");
       const termSlug = term.replace(/\s+/g, "");
       const behDocId = `behavioral_${selectedClassId}_${yearSlug}_${termSlug}`;
-      const behSnap = await getDoc(doc(db, "behavioralRecords", behDocId));
+      let behSnap = await getDoc(doc(db, "behavioralRecords", behDocId));
 
+      let studentBeh: any = null;
       if (behSnap.exists()) {
         const behData = behSnap.data();
         const students = Array.isArray(behData.students) ? behData.students : [];
-        const studentBeh = students.find(
+        studentBeh = students.find(
           (s: any) => s.studentId === student.studentId,
         );
-        if (studentBeh && isMounted.current) {
-          if (studentBeh.conduct) setConduct(studentBeh.conduct);
-          if (studentBeh.attitude) setAttitude(studentBeh.attitude);
-          if (studentBeh.interest) setInterest(studentBeh.interest);
-          if (studentBeh.teacherRemarks)
-            setTeacherRemarks(studentBeh.teacherRemarks);
-          if (studentBeh.promotedTo) setPromotedTo(studentBeh.promotedTo);
+      }
+
+      // Fallback query by studentIds array
+      if (!studentBeh) {
+        try {
+          const qBehFallback = query(
+            collection(db, "behavioralRecords"),
+            where("studentIds", "array-contains", student.studentId),
+            where("academicYear", "==", selectedYear),
+            where("term", "==", term),
+          );
+          const fallbackSnap = await getDocsFromServer(qBehFallback);
+          if (!fallbackSnap.empty) {
+            for (const d of fallbackSnap.docs) {
+              const sItem = (d.data().students || []).find(
+                (s: any) => s.studentId === student.studentId,
+              );
+              if (sItem) {
+                studentBeh = sItem;
+                break;
+              }
+            }
+          }
+        } catch (fErr) {
+          console.error("Error in fallback behavioral query:", fErr);
         }
+      }
+
+      if (studentBeh && isMounted.current) {
+        if (studentBeh.conduct) loadedConduct = studentBeh.conduct;
+        if (studentBeh.attitude) loadedAttitude = studentBeh.attitude;
+        if (studentBeh.interest) loadedInterest = studentBeh.interest;
+        if (studentBeh.teacherRemarks) loadedTeacherRemarks = studentBeh.teacherRemarks;
+        if (studentBeh.promotedTo) loadedPromotedTo = studentBeh.promotedTo;
       }
     } catch (e) {
       if (isMounted.current) console.log("Error fetching behavioral defaults:", e);
@@ -421,8 +447,12 @@ export function useViewAcademicRecords() {
     const autoTeacherRemarks = getAutoRemarks(agg, true, (student as any).subjects);
 
     if (isMounted.current) {
+      setConduct(loadedConduct);
+      setAttitude(loadedAttitude);
+      setInterest(loadedInterest);
+      if (loadedPromotedTo) setPromotedTo(loadedPromotedTo);
       setAdminRemarks(autoAdminRemarks);
-      setTeacherRemarks(autoTeacherRemarks);
+      setTeacherRemarks(loadedTeacherRemarks || autoTeacherRemarks);
       setMetadataModalVisible(true);
     }
 

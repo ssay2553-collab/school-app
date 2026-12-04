@@ -26,13 +26,13 @@ export const normalizeSubjectKey = (subject?: string): string => {
 
   if (low.includes("social") || low.includes("our world") || low.includes("owop")) return "Social Studies";
   if (low === "rme" || low.includes("religious") || low.includes("moral")) return "Religious and Moral Education (RME)";
-  if (low.startsWith("math")) return "Mathematics";
+  if (low.startsWith("math") || low.includes("numeracy")) return "Mathematics";
   if (low.includes("science")) return "Science";
-  if (low.includes("english")) return "English";
+  if (low.includes("english") || low.includes("language and literacy") || low.includes("literacy")) return "English";
   if (low.includes("comp") || low.includes("ict")) return "Computing";
   if (low.includes("history")) return "History";
   if (low.includes("career") || low.includes("design and tech")) return "Career Technology";
-  if (low.includes("creative")) return "Creative Arts";
+  if (low.includes("creative") || low.includes("creativity")) return "Creative Arts";
   if (low.includes("french")) return "French";
   if (low.includes("physic") || low.includes("p.e") || low === "pe" || low.includes("phe")) return "Physical Education";
   if (low.includes("twi") || low.includes("fante") || low.includes("ga") || low.includes("ewe") || low.includes("dangme") || low.includes("ghanaian")) return "Ghanaian Language";

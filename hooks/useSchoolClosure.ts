@@ -4,10 +4,17 @@ import { db } from "../firebaseConfig";
 import { SchoolClosureConfig } from "../types/pickup";
 import { sendNotification } from "../src/services/notificationService";
 
+import { SCHOOL_CONFIG } from "../constants/Config";
+import { normalizeCategory } from "../constants/tierPermissions";
+
 export function useSchoolClosure() {
   const [config, setConfig] = useState<SchoolClosureConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSchoolClosed, setIsSchoolClosed] = useState(false);
+
+  const isPlatinum = normalizeCategory(SCHOOL_CONFIG.category) === "platinum";
+  const defaultOpenTime = isPlatinum ? "14:00" : "06:00";
+  const defaultClosedTime = isPlatinum ? "20:00" : "";
 
   useEffect(() => {
     const docRef = doc(db, "school_settings", "closure_config");
@@ -17,8 +24,8 @@ export function useSchoolClosure() {
         if (snapshot.exists()) {
           const data = snapshot.data() as SchoolClosureConfig;
           setConfig({
-            schoolOpenTime: data.schoolOpenTime || "06:00",
-            schoolClosedTime: data.schoolClosedTime || "",
+            schoolOpenTime: data.schoolOpenTime || defaultOpenTime,
+            schoolClosedTime: data.schoolClosedTime || defaultClosedTime,
             isClosed: data.isClosed || false,
             closureNote: data.closureNote || "",
             updatedAt: data.updatedAt,
@@ -27,8 +34,8 @@ export function useSchoolClosure() {
           checkIfClosed(data);
         } else {
           const defaultConfig: SchoolClosureConfig = {
-            schoolOpenTime: "06:00",
-            schoolClosedTime: "",
+            schoolOpenTime: defaultOpenTime,
+            schoolClosedTime: defaultClosedTime,
             isClosed: false,
           };
           setConfig(defaultConfig);

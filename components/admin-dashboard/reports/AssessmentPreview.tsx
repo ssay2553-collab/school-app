@@ -1,6 +1,5 @@
 import React from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
-import { SubjectDiagnosticsCard } from "./SubjectDiagnosticsCard";
 
 interface Props {
   primary: string;
@@ -19,6 +18,9 @@ interface Props {
   adminRemarks?: string;
   adminSig: any;
   previousSubjectsData?: any[];
+  isParentView?: boolean;
+  onChatTeacher?: () => void;
+  onViewTopics?: () => void;
 }
 
 export const AssessmentPreview: React.FC<Props> = ({
@@ -38,6 +40,9 @@ export const AssessmentPreview: React.FC<Props> = ({
   adminRemarks,
   adminSig,
   previousSubjectsData,
+  isParentView,
+  onChatTeacher,
+  onViewTopics,
 }) => {
   const typeLabel = reportType === "Trial Test" ? "TEST" : reportType === "Mid-Term" ? "MID-TERM" : "CAT";
   const assessmentTitle = reportType === "Mid-Term" ? "MID-TERM" : `${typeLabel} ${reportNumber || 1}`;
@@ -112,8 +117,6 @@ export const AssessmentPreview: React.FC<Props> = ({
       </View>
 
       <View style={styles.paperRemarksSection}>
-        <SubjectDiagnosticsCard subjectsData={subjectsData} previousSubjectsData={previousSubjectsData} primary={primary} />
-
         {adminRemarks ? (
           <View style={styles.remarksBox}>
             <View style={styles.remarksHeader}>

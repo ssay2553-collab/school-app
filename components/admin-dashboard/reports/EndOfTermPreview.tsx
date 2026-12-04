@@ -29,6 +29,9 @@ interface Props {
   physicalDev?: any;
   studentPhoto?: string | null;
   previousSubjectsData?: any[];
+  isParentView?: boolean;
+  onChatTeacher?: () => void;
+  onViewTopics?: () => void;
 }
 
 export const EndOfTermPreview: React.FC<Props> = ({
@@ -57,6 +60,9 @@ export const EndOfTermPreview: React.FC<Props> = ({
   physicalDev,
   studentPhoto,
   previousSubjectsData,
+  isParentView,
+  onChatTeacher,
+  onViewTopics,
 }) => {
   return (
     <View>
@@ -198,7 +204,14 @@ export const EndOfTermPreview: React.FC<Props> = ({
           </View>
         )}
 
-        <SubjectDiagnosticsCard subjectsData={subjectsData} previousSubjectsData={previousSubjectsData} primary={primary} />
+        <SubjectDiagnosticsCard
+          subjectsData={subjectsData}
+          previousSubjectsData={previousSubjectsData}
+          primary={primary}
+          isParentView={isParentView}
+          onChatTeacher={onChatTeacher}
+          onViewTopics={onViewTopics}
+        />
 
         <View style={styles.remarksBox}>
           <View style={styles.remarksHeader}>
